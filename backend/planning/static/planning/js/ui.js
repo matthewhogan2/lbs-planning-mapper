@@ -14,6 +14,15 @@ export function setStatus(text) {
 /** How many applications are loaded for the visible map area. */
 export function setViewCount(count) {
   viewCountEl.textContent = `${count} applications in view`;
+
+  if (count === 0){
+    viewCountEl.textContent = 'No applications here! try zooming out';
+  }
+
+  else {
+    viewCountEl.textContent = `${count} applications in view`; 
+  }
+
 }
 
 /** Show an error as a red toast in the corner, and log the details. */
@@ -32,13 +41,17 @@ function esc(text) {
 }
 
 /** Popup for one planning application; adds the distance when a query returned one. */
-export function popupHtml({ properties: p }) {
+export function popupHtml({ properties: p, geometry}) {
+  const [lng, lat] = geometry.coordinates;
+  const streetView = `https://www.google.com/maps/@?api=1&map_action=pano&viewpoint=${lat},${lng}`;
+
   const distance = p.distance_m != null ? `Distance: ${p.distance_m.toLocaleString()} m<br>` : "";
+
   return `
     <strong>${esc(p.reference)}</strong><br>
     ${esc(p.description)}<br>
     <em>${esc(p.address || "No address given")}</em><br>
     Status: ${esc(p.status)}<br>
     Received: ${esc(p.received_date)}<br>
-    ${distance}`;
+    ${distance} <a href ="${streetView}" target="_blank" rel="noopener">View site in Street View </a>`;
 }
