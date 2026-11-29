@@ -4,9 +4,7 @@ from rest_framework import serializers
 from rest_framework_gis.serializers import GeoFeatureModelSerializer
 
 from .models import AreaOfInterest, County, PlanningApplication, Route
-
-# Rough bounding box of the island of Ireland (lng/lat)
-IRELAND_BBOX = (-11.0, 51.2, -5.3, 55.6)
+from .spatial import IRELAND_BBOX
 
 
 def check_in_ireland(geom):
@@ -31,8 +29,9 @@ class PlanningApplicationSerializer(GeoFeatureModelSerializer):
         ]
 
     def get_distance_m(self, obj):
-        distance = getattr(obj, "distance_m", None)
-        return round(distance) if distance is not None else None
+        """Whole metres from the query point, when a distance query annotated it."""
+        distance = getattr(obj, "distance", None)
+        return round(distance.m) if distance is not None else None
 
     def validate_location(self, value):
         return check_in_ireland(value)

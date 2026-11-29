@@ -1,0 +1,69 @@
+"""
+/api/applications/  planning application sites (POINT data)
+
+  GET    /api/applications/?in_bbox=w,s,e,n&status=   list, optionally only the visible map area
+  GET    /api/applications/nearest/?lat=&lng=&n=10    query 1: the N closest applications
+  GET    /api/applications/within/?lat=&lng=&km=2     query 2: applications within X km
+  POST / PATCH / DELETE /api/applications/<id>/       edit (login required)
+"""
+from django.contrib.gis.db.models.functions import Distance
+from rest_framework import viewsets
+from rest_framework.decorators import action
+from rest_framework.exceptions import ValidationError
+from rest_framework.response import Response
+from rest_framework_gis.filters import InBBoxFilter
+
+from ..models import PlanningApplication
+from ..serializers import PlanningApplicationSerializer
+from ..spatial import get_float, get_point, within_metres
+
+
+class PlanningApplicationViewSet(viewsets.ModelViewSet):
+    """CRUD on applications. Reading is public; writing needs a login."""
+
+    serializer_class = PlanningApplicationSerializer
+
+    # ?in_bbox=west,south,east,north -> location && envelope, answered by the GiST index.
+    # The map sends its current bounds, so only visible points are transferred.
+    filter_backends = [InBBoxFilter]
+    bbox_filter_field = "location"
+
+    def get_queryset(self):
+        qs = PlanningApplication.objects.all()
+        status = self.request.query_params.get("status")
+        if status:
+            valid = PlanningApplication.Status.values
+            if status.upper() not in valid:
+                raise ValidationError({"status": f"Must be one of {', '.join(valid)}."})
+            qs = qs.filter(status=status.upper())
+        return qs
+
+    @action(detail=False)
+    def nearest(self, request):
+        """
+        Query 1, GET /api/applications/nearest/?lat=53.8&lng=-9.52&n=10
+
+        The n closest applications to a point, nearest first, each with distance_m.
+        Distance() -> ST_DistanceSphere, so ordering is by true metres on the earth.
+        """
+        point = get_point(request.query_params)
+        n = int(get_float(request.query_params, "n", 1, 100, default=10))
+        qs = (
+            self.get_queryset()
+            .annotate(distance=Distance("location", point))
+            .order_by("distance")[:n]
+        )
+        return Response(self.get_serializer(qs, many=True).data)
+
+    @action(detail=False)
+    def within(self, request):
+        """
+        Query 2, GET /api/applications/within/?lat=53.8&lng=-9.52&km=2
+
+        Every application within km kilometres of a point, nearest first.
+        Uses ST_DWithin (index pre-filter) then an exact metre check.
+        """
+        point = get_point(request.query_params)
+        km = get_float(request.query_params, "km", 0.1, 50, default=2)
+        qs = within_metres(self.get_queryset(), point, km * 1000)
+        return Response(self.get_serializer(qs, many=True).data)
