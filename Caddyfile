@@ -1,0 +1,14 @@
+# Caddy gets and renews the Let's Encrypt certificate automatically.
+# Replace the domain with your DuckDNS name.
+{$SITE_DOMAIN:localhost} {
+	encode gzip
+
+	# Static files straight from the shared volume (no Django involved)
+	handle_path /static/* {
+		root * /srv/static
+		file_server
+	}
+
+	# Everything else goes to gunicorn
+	reverse_proxy web:8000
+}
