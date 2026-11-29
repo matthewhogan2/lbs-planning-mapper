@@ -1,0 +1,61 @@
+# Production stack: run with
+#   docker compose -f docker-compose.prod.yml up -d --build
+# Differences from the dev compose file:
+#   - gunicorn instead of runserver, no source bind-mount
+#   - only Caddy publishes ports (80/443); Django and PostGIS stay on the private network
+#   - no pgAdmin
+services:
+  db:
+    image: postgis/postgis:16-3.4
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: ${POSTGRES_DB}
+      POSTGRES_USER: ${POSTGRES_USER}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    networks: [lbs_net]
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER} -d ${POSTGRES_DB}"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+  web:
+    build: ./backend
+    restart: unless-stopped
+    env_file: .env
+    environment:
+      POSTGRES_HOST: db
+    command: gunicorn config.wsgi:application --bind 0.0.0.0:8000 --workers 3 --timeout 60
+    volumes:
+      - static:/app/staticfiles             # collectstatic writes here, Caddy serves it
+      - ./backend/data:/app/data:ro         # downloaded GeoJSON for the load commands
+    depends_on:
+      db:
+        condition: service_healthy
+    networks: [lbs_net]
+
+  caddy:
+    image: caddy:2-alpine
+    restart: unless-stopped
+    environment:
+      SITE_DOMAIN: ${SITE_DOMAIN}             # from .env, used in the Caddyfile
+    ports:
+      - "80:80"
+      - "443:443"
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - static:/srv/static:ro
+      - caddy_data:/data                    # TLS certificates survive restarts
+    depends_on: [web]
+    networks: [lbs_net]
+
+networks:
+  lbs_net:
+    driver: bridge
+
+volumes:
+  pgdata:
+  static:
+  caddy_data:

@@ -16,7 +16,8 @@ RUN pip install --no-cache-dir -r requirements.txt
 COPY . .
 
 # Run as a non-root user (security)
-RUN useradd --create-home appuser && chown -R appuser /app
+RUN mkdir -p /app/staticfiles /app/data \
+    && useradd --create-home appuser && chown -R appuser /app
 USER appuser
 
 EXPOSE 8000
