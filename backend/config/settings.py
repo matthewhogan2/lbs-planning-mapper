@@ -77,6 +77,8 @@ REST_FRAMEWORK = {
     "DEFAULT_PERMISSION_CLASSES": [
         "rest_framework.permissions.IsAuthenticatedOrReadOnly",
     ],
+    # Every error comes back as {"error": ..., "status": ..., "field"?: ...}
+    "EXCEPTION_HANDLER": "planning.exceptions.api_exception_handler",
 }
 
 LOGIN_REDIRECT_URL = "/"

@@ -1,3 +1,4 @@
+"""API routes: DefaultRouter builds the REST URLs for each viewset."""
 from rest_framework.routers import DefaultRouter
 
 from .views import (

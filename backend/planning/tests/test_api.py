@@ -1,0 +1,150 @@
+"""
+API tests for the spatial endpoints.
+
+Run with:  docker compose exec web python manage.py test planning
+Each test builds a small fixture around Westport, Co. Mayo, so no download is needed.
+"""
+from datetime import date
+
+from django.contrib.auth import get_user_model
+from django.contrib.gis.geos import MultiPolygon, Point, Polygon
+from rest_framework.test import APITestCase
+
+from planning.models import County, PlanningApplication
+
+WESTPORT = (-9.52, 53.80)  # lng, lat
+
+
+def make_app(ref, lng, lat, status="PENDING", received=date(2026, 1, 10)):
+    return PlanningApplication.objects.create(
+        reference=ref,
+        description=f"Application {ref}",
+        address="Westport, Co. Mayo",
+        status=status,
+        received_date=received,
+        location=Point(lng, lat, srid=4326),
+    )
+
+
+class SpatialApiTests(APITestCase):
+    @classmethod
+    def setUpTestData(cls):
+        # Rough box around Mayo is enough for "which county" tests
+        mayo = Polygon.from_bbox((-10.3, 53.4, -8.6, 54.35))
+        County.objects.create(name="Mayo", boundary=MultiPolygon(mayo, srid=4326))
+
+        # ~0 m, ~700 m, ~2.2 km and ~33 km from Westport
+        cls.a = make_app("A", -9.52, 53.80, status="GRANTED")
+        cls.b = make_app("B", -9.51, 53.80)
+        cls.c = make_app("C", -9.52, 53.82, status="REFUSED")
+        cls.far = make_app("FAR", -9.30, 54.07)
+
+        cls.user = get_user_model().objects.create_user("tester", password="pw-12345-test")
+
+    # --- list + filters -------------------------------------------------
+    def test_list_is_geojson(self):
+        res = self.client.get("/api/applications/")
+        self.assertEqual(res.status_code, 200)
+        self.assertEqual(res.data["type"], "FeatureCollection")
+        self.assertEqual(len(res.data["features"]), 4)
+
+    def test_status_filter(self):
+        res = self.client.get("/api/applications/?status=granted")
+        refs = [f["properties"]["reference"] for f in res.data["features"]]
+        self.assertEqual(refs, ["A"])
+
+    def test_bad_status_is_400(self):
+        res = self.client.get("/api/applications/?status=banana")
+        self.assertEqual(res.status_code, 400)
+
+    # --- query 1: nearest ------------------------------------------------
+    def test_nearest_orders_by_distance(self):
+        res = self.client.get("/api/applications/nearest/?lat=53.80&lng=-9.52&n=3")
+        self.assertEqual(res.status_code, 200)
+        props = [f["properties"] for f in res.data["features"]]
+        self.assertEqual([p["reference"] for p in props], ["A", "B", "C"])
+        distances = [p["distance_m"] for p in props]
+        self.assertEqual(distances, sorted(distances))
+        self.assertLess(distances[0], 5)
+        self.assertTrue(600 < distances[1] < 750)
+
+    def test_nearest_rejects_point_outside_ireland(self):
+        res = self.client.get("/api/applications/nearest/?lat=40&lng=-9.52")
+        self.assertEqual(res.status_code, 400)
+        self.assertIn("outside Ireland", res.data["error"])
+
+    # --- query 2: within radius -----------------------------------------
+    def test_within_radius(self):
+        res = self.client.get("/api/applications/within/?lat=53.80&lng=-9.52&km=1")
+        refs = [f["properties"]["reference"] for f in res.data["features"]]
+        self.assertEqual(refs, ["A", "B"])
+
+    # --- query 3: locate county -----------------------------------------
+    def test_locate_county(self):
+        res = self.client.get("/api/counties/locate/?lat=53.80&lng=-9.52")
+        self.assertEqual(res.status_code, 200)
+        self.assertEqual(res.data["name"], "Mayo")
+
+    def test_locate_outside_any_county_is_404(self):
+        res = self.client.get("/api/counties/locate/?lat=52.0&lng=-7.0")
+        self.assertEqual(res.status_code, 404)
+
+    # --- query 4: route buffer ------------------------------------------
+    def test_routes_need_login(self):
+        res = self.client.get("/api/routes/")
+        self.assertEqual(res.status_code, 403)
+
+    def test_route_nearby(self):
+        self.client.force_authenticate(self.user)
+        route = {
+            "type": "Feature",
+            "geometry": {"type": "LineString", "coordinates": [[-9.53, 53.80], [-9.50, 53.80]]},
+            "properties": {"name": "Test route"},
+        }
+        created = self.client.post("/api/routes/", route, format="json")
+        self.assertEqual(created.status_code, 201, created.data)
+        res = self.client.get(f"/api/routes/{created.data['id']}/nearby/?m=500")
+        self.assertEqual(res.status_code, 200)
+        refs = [f["properties"]["reference"] for f in res.data["applications"]["features"]]
+        self.assertEqual(sorted(refs), ["A", "B"])
+        self.assertEqual(res.data["buffer"]["type"], "Polygon")
+
+    # --- query 5: area contains -----------------------------------------
+    def test_area_applications(self):
+        self.client.force_authenticate(self.user)
+        area = {
+            "type": "Feature",
+            "geometry": {"type": "Polygon", "coordinates": [[
+                [-9.53, 53.79], [-9.50, 53.79], [-9.50, 53.81], [-9.53, 53.81], [-9.53, 53.79]]]},
+            "properties": {"name": "Westport town"},
+        }
+        created = self.client.post("/api/areas/", area, format="json")
+        self.assertEqual(created.status_code, 201, created.data)
+        res = self.client.get(f"/api/areas/{created.data['id']}/applications/")
+        refs = sorted(f["properties"]["reference"] for f in res.data["features"])
+        self.assertEqual(refs, ["A", "B"])
+
+    # --- viewport loading -----------------------------------------------
+    def test_in_bbox_returns_only_visible_points(self):
+        # Box around Westport town only: excludes FAR (~33 km away)
+        res = self.client.get("/api/applications/?in_bbox=-9.6,53.75,-9.45,53.85")
+        refs = sorted(f["properties"]["reference"] for f in res.data["features"])
+        self.assertEqual(refs, ["A", "B", "C"])
+
+    # --- consistent error format ----------------------------------------
+    def test_validation_error_shape(self):
+        res = self.client.get("/api/applications/within/?lat=53.8&lng=-9.52&km=500")
+        self.assertEqual(res.status_code, 400)
+        self.assertEqual(res.data["field"], "km")
+        self.assertEqual(res.data["status"], 400)
+        self.assertIn("between", res.data["error"])
+
+    def test_not_found_error_shape(self):
+        res = self.client.get("/api/counties/locate/?lat=52.0&lng=-7.0")
+        self.assertEqual(res.data["error"], "That point isn't inside any loaded county.")
+        self.assertNotIn("field", res.data)
+
+    def test_auth_error_shape(self):
+        res = self.client.get("/api/areas/")
+        self.assertEqual(res.status_code, 403)
+        self.assertIn("error", res.data)

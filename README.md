@@ -30,7 +30,7 @@
     -Data pipeline: Source of the planning applications and county boundaries GeoJSON, outSR=4326
 
 ## Architecture 
-    3 containers on one docker network for security and isolation. Only Django and pgAdmin publish port, postGIS reachable inside the network. Browser talks to Django and djanho queries postGIS.
+    3 containers on one docker network for security and isolation. Only Django and pgAdmin publish port, postGIS reachable inside the network. Browser talks to Django and Django queries postGIS.
     Diagram of System: ![alt text](image_sys_diagram.png)
 
  ## Set up for Local Deployment 
@@ -44,8 +44,8 @@
     
     3. Build and start the containers:
             docker compose up -d --build
-        This start the 3 containers lbs_db, lbs_web and lbs_pgadmin
-        Check container are running correctly using 'docker compose ps'
+        This starts the 3 containers lbs_db, lbs_web and lbs_pgadmin
+        Check the containers are running correctly using 'docker compose ps'
     
     4. Download the open data:
             sh scripts/download_data.sh
@@ -81,13 +81,13 @@
             red = refused
             grey = withdrawn
     3. click dot to see its reference, description, address, status and date received
-    4. Can zoom in and put with +/-
+    4. Can zoom in and pan with +/-
     5. Use spatial queries in the side bar to filter applications by radius, Nearest, and what county? 
     click clear to reset
     7. log in and Log out in the top right of navbar.
     8. Queries 4 and 5 (Routes and areas) are private to logged in users who create them
     9. To create route log in then open http://localhost:8000/api/routes/ 
-        at the bottome of the page choose raw data paste GEOJson feature and click post.
+        at the bottom of the page choose raw data paste GEOJson feature and click post.
             {"type": "Feature",
             "geometry": {"type": "LineString", "coordinates": [[-9.53, 53.80], [-9.50, 53.81], [-9.47, 53.82]]},
             "properties": {"name": "Westport greenway extension"}}
@@ -107,15 +107,22 @@ GET | /routes/<id>/nearby/?m=500            | Applications near route  |yes
 GET + POST | /areas/                        | your area                |yes
 GET | /areas/<id>/applications/             | Application in an area   |yes
 
-## Errors:
+## Errors
+Every error returns the same JSON shape, e.g.
+`{"error": "That point is outside Ireland. Click somewhere on the island.", "field": "lat", "status": 400}`
+
 400 = bad input
-403 = not logged in 
+403 = not logged in
 404 = not found
+
+## Tests
+    docker compose exec web python manage.py test planning
+15 API tests cover the five spatial queries, viewport (bbox) loading, permissions and the error format.
 
 ## Database schema 
 Planning applications:
 id          | int, pk 
-refrence    | text (unique)
+reference    | text (unique)
 description | text
 address     | text
 app_type    | residential, commercial, agricultural, other
