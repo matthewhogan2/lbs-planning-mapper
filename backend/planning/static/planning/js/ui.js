@@ -55,3 +55,8 @@ export function popupHtml({ properties: p, geometry}) {
     Received: ${esc(p.received_date)}<br>
     ${distance} <a href ="${streetView}" target="_blank" rel="noopener">View site in Street View </a>`;
 }
+
+/** Any other message for the in-view line, e.g. while loading or after a failed load. */
+export function setViewMessage(text) {
+  viewCountEl.textContent = text;
+}
