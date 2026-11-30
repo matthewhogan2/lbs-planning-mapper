@@ -42,8 +42,10 @@ class PlanningApplicationSerializer(GeoFeatureModelSerializer):
         return value
 
     def validate(self, attrs):
+        # On a partial update (PATCH) a field may be missing from attrs, so fall back
+        # to the value already saved; otherwise changing only one date skips the check.
         received = attrs.get("received_date", getattr(self.instance, "received_date", None))
-        decided = attrs.get("decision_date")
+        decided = attrs.get("decision_date", getattr(self.instance, "decision_date", None))
         if received and decided and decided < received:
             raise serializers.ValidationError(
                 {"decision_date": "Decision date can't be before the received date."}

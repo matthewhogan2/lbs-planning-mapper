@@ -4,7 +4,7 @@
   GET    /api/applications/?in_bbox=w,s,e,n&status=   list, optionally only the visible map area
   GET    /api/applications/nearest/?lat=&lng=&n=10    query 1: the N closest applications
   GET    /api/applications/within/?lat=&lng=&km=2     query 2: applications within X km
-  POST / PATCH / DELETE /api/applications/<id>/       edit (login required)
+  POST / PATCH / DELETE /api/applications/<id>/       edit (admins only)
 """
 from django.contrib.gis.db.models.functions import Distance
 from rest_framework import viewsets
@@ -14,14 +14,16 @@ from rest_framework.response import Response
 from rest_framework_gis.filters import InBBoxFilter
 
 from ..models import PlanningApplication
+from ..permissions import IsAdminOrReadOnly
 from ..serializers import PlanningApplicationSerializer
 from ..spatial import get_float, get_point, within_metres
 
 
 class PlanningApplicationViewSet(viewsets.ModelViewSet):
-    """CRUD on applications. Reading is public; writing needs a login."""
+    """CRUD on applications. Reading is public; writing is for admins only."""
 
     serializer_class = PlanningApplicationSerializer
+    permission_classes = [IsAdminOrReadOnly]
 
     # ?in_bbox=west,south,east,north -> location && envelope, answered by the GiST index.
     # The map sends its current bounds, so only visible points are transferred.
