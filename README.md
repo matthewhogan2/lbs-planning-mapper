@@ -69,9 +69,7 @@
             docker compose down      # stops containers, keeps the data
             docker compose down -v   # also deletes the database volume
 
-## Test login 
-    user: demo
-    password: mapper2026
+
 
 ## User guide 
     1. Open http://localhost:8000.

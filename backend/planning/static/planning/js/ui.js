@@ -13,7 +13,6 @@ export function setStatus(text) {
 
 /** How many applications are loaded for the visible map area. */
 export function setViewCount(count) {
-  viewCountEl.textContent = `${count} applications in view`;
 
   if (count === 0){
     viewCountEl.textContent = 'No applications here! try zooming out';
