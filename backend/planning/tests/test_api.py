@@ -40,6 +40,7 @@ class SpatialApiTests(APITestCase):
         cls.far = make_app("FAR", -9.30, 54.07)
 
         cls.user = get_user_model().objects.create_user("tester", password="pw-12345-test")
+        cls.admin = get_user_model().objects.create_user("boss", password="pw-12345-test", is_staff=True)
 
     # --- list + filters -------------------------------------------------
     def test_list_is_geojson(self):
@@ -148,3 +149,32 @@ class SpatialApiTests(APITestCase):
         res = self.client.get("/api/areas/")
         self.assertEqual(res.status_code, 403)
         self.assertIn("error", res.data)
+
+    # --- write permissions ----------------------------------------------
+    def test_normal_user_cannot_edit_applications(self):
+        self.client.force_authenticate(self.user)
+        res = self.client.patch(f"/api/applications/{self.a.pk}/", {"description": "hacked"}, format="json")
+        self.assertEqual(res.status_code, 403)
+        self.a.refresh_from_db()
+        self.assertEqual(self.a.description, "Application A")
+
+    def test_normal_user_cannot_delete_applications(self):
+        self.client.force_authenticate(self.user)
+        res = self.client.delete(f"/api/applications/{self.a.pk}/")
+        self.assertEqual(res.status_code, 403)
+        self.assertTrue(PlanningApplication.objects.filter(pk=self.a.pk).exists())
+
+    def test_admin_can_edit_applications(self):
+        self.client.force_authenticate(self.admin)
+        res = self.client.patch(f"/api/applications/{self.a.pk}/", {"description": "Updated"}, format="json")
+        self.assertEqual(res.status_code, 200)
+
+    # --- date validation on partial updates -----------------------------
+    def test_patch_received_date_after_existing_decision_is_rejected(self):
+        self.a.decision_date = date(2026, 2, 1)
+        self.a.save()
+        self.client.force_authenticate(self.admin)
+        # Only received_date is sent; it must still be checked against the saved decision_date
+        res = self.client.patch(f"/api/applications/{self.a.pk}/", {"received_date": "2026-03-01"}, format="json")
+        self.assertEqual(res.status_code, 400)
+        self.assertEqual(res.data["field"], "decision_date")

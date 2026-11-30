@@ -13,7 +13,6 @@ export function setStatus(text) {
 
 /** How many applications are loaded for the visible map area. */
 export function setViewCount(count) {
-  viewCountEl.textContent = `${count} applications in view`;
 
   if (count === 0){
     viewCountEl.textContent = 'No applications here! try zooming out';
@@ -54,4 +53,9 @@ export function popupHtml({ properties: p, geometry}) {
     Status: ${esc(p.status)}<br>
     Received: ${esc(p.received_date)}<br>
     ${distance} <a href ="${streetView}" target="_blank" rel="noopener">View site in Street View </a>`;
+}
+
+/** Any other message for the in-view line, e.g. while loading or after a failed load. */
+export function setViewMessage(text) {
+  viewCountEl.textContent = text;
 }

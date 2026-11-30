@@ -1,7 +1,7 @@
 // layers.js: the base map, county outlines and the planning applications layer.
 
 import { api, qs } from "./api.js";
-import { popupHtml, setViewCount, showError } from "./ui.js";
+import { popupHtml, setViewCount, setViewMessage, showError } from "./ui.js";
 
 // One colour per status so the map is readable at a glance
 const STATUS_COLOURS = {
@@ -57,6 +57,7 @@ export function addApplications(map) {
   async function loadVisible() {
     controller?.abort();
     controller = new AbortController();
+    setViewMessage("Loading applications...");
     try {
       const bbox = map.getBounds().toBBoxString(); // "west,south,east,north"
       const geojson = await api(`/api/applications/?${qs({ in_bbox: bbox })}`, {
@@ -65,6 +66,10 @@ export function addApplications(map) {
       layer.clearLayers().addData(geojson);
       setViewCount(geojson.features.length);
     } catch (error) {
+      if (error.name === "AbortError") return; // replaced by a newer request: nothing to show
+      // Don't leave the previous area's dots on screen as if they were current
+      layer.clearLayers();
+      setViewMessage("Couldn't load applications. Move the map to try again.");
       showError(error);
     }
   }
