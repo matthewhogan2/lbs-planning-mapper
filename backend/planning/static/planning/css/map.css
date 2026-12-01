@@ -131,9 +131,9 @@ html, body { height: 100%; margin: 0; }
 }
 /* Same colours as the map dots, light background + dark text so it's readable */
 .status-pill.granted   { background: #d1f0d6; color: #1e6b33; }
-status-pill.pending   { background: #d1f0d6; color: #c5701f; }
-.status-pill.refused   { background: #d1f0d6; color: #b80202; }
-.status-pill.withdrawn { background: #d1f0d6; color: #000000; }
+.status-pill.pending   { background: #fdebd0; color: #8a5300; }
+.status-pill.refused   { background: #f8d7da; color: #842029; }
+.status-pill.withdrawn { background: #e9ecef; color: #495057; }
 
 /* Phone: sidebar goes under the map, details slide up from the bottom */
 @media (max-width: 768px) {
