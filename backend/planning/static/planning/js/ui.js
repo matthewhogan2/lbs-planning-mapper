@@ -59,3 +59,44 @@ export function popupHtml({ properties: p, geometry}) {
 export function setViewMessage(text) {
   viewCountEl.textContent = text;
 }
+
+
+export function showDetails(feature) {
+  const { properties: p, geometry } = feature;
+  const [lng, lat] = geometry.coordinates; // GeoJSON order is [lng, lat]
+  const pill = document.getElementById("detail-status");
+  const panel = document.getElementById("detail-panel");
+
+  const setText = (id, text) => {
+    document.getElementById(id).textContent = text;
+  };
+
+  setText("detail-ref", p.reference);
+  setText("detail-address", p.address || "No address given");
+  setText("detail-type", p.app_type);
+  setText("detail-received", p.received_date);
+  setText("detail-decision", p.decision_date ?? "Not decided");
+  setText("detail-distance", p.distance_m != null ? `${p.distance_m.toLocaleString()} m` : "Not measured");
+  setText("detail-description", p.description);
+
+  pill.textContent = p.status;
+  pill.className = `status-pill ${p.status.toLowerCase()}`;
+
+  //street view link
+  document.getElementById("detail-streetview").href = `https://www.google.com/maps/@?api=1&map_action=pano&viewpoint=${lat},${lng}`;
+
+  //show the panel
+  panel.classList.add("is-open");
+  panel.setAttribute("aria-hidden", "false");
+}
+
+//panel slides out of view, and is hidden from screen readers
+export function hideDetails() {
+  const panel = document.getElementById("detail-panel");
+
+  panel.classList.remove("is-open");
+  panel.setAttribute("aria-hidden", "true");
+}
+
+//runs when ui loads, so the close button works
+document.getElementById("detail-close").addEventListener("click", hideDetails);
