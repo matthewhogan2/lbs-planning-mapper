@@ -1,43 +1,49 @@
-html, body 
-{ 
-  height: 100%; 
-  margin: 0; 
+/* Planning Watch styles: navy header, orange accent (colours from my mock-up) */
+:root {
+  --pw-navy: #0f1f33;
+  --pw-accent: #f08c2e;
+  --pw-accent-dark: #d97514;
+  --pw-border: #dee2e6;
+  --pw-header-h: 64px;
+  --pw-sidebar-w: 300px;
+  --pw-detail-w: 340px;
 }
 
-.app
- {
-   display: flex; 
-   height: calc(100vh - 56px); 
-  }
+html, body { height: 100%; margin: 0; }
 
-.sidebar
- { 
-  width: 300px;
-  overflow-y: auto; 
-  border-right: 1px 
-  solid #dee2e6; 
+/* Header */
+.app-header {
+  height: var(--pw-header-h);
+  background: var(--pw-navy);
+  color: #fff;
+  display: flex;
+  align-items: center;
+  gap: 1.5rem;
+  padding: 0 1rem;
 }
 
-.btn-primary {
-  --bs-btn-bg: #198754;               
-  --bs-btn-border-color: #198754;
-  --bs-btn-hover-bg: #146c43;         
-  --bs-btn-hover-border-color: #146c43;
-  --bs-btn-active-bg: #146c43;        /* while clicked */
-}
-#map 
-{
-   flex: 1;
-  }
+.brand { display: flex; align-items: center; gap: .6rem; color: #fff; text-decoration: none; }
+.brand-icon { width: 32px; height: 32px; fill: var(--pw-accent); flex-shrink: 0; }
+.brand-name { display: block; font-weight: 700; font-size: 1.15rem; line-height: 1.1; }
+.brand-accent { color: var(--pw-accent); }
+.brand-tagline { display: block; font-size: .75rem; opacity: .75; }
 
-@media (max-width: 768px) 
-{
-  .app { flex-direction: column-reverse; }
-  .sidebar { width: 100%; height: 40%; border-right: none; border-top: 1px solid #d1d7dd; }
+/* Nav links (used again when My Watches / Alerts are added) */
+.main-nav { display: flex; gap: .25rem; margin: 0 auto; }
+.nav-item {
+  color: #fff;
+  text-decoration: none;
+  padding: .45rem .9rem;
+  border-radius: .5rem;
+  font-size: .95rem;
+  position: relative;
 }
+.nav-item.is-active { background: rgba(240, 140, 46, .25); color: var(--pw-accent); }
 
-/* Navbar "Log in" / "Log out": plain white text, underlined on hover.
-   The logout is a <button> (it must POST), so strip the button look. */
+/* Login/logout on the right */
+.account { display: flex; align-items: center; gap: .75rem; font-size: .9rem; margin-left: auto; }
+
+/* Logout is a button (it has to POST) so this makes it look like a plain link */
 .nav-text-link {
   background: none;
   border: none;
@@ -47,9 +53,101 @@ html, body
   text-decoration: none;
   cursor: pointer;
 }
-
 .nav-text-link:hover,
-.nav-text-link:focus-visible {
-  color: #fff;
-  text-decoration: underline;
+.nav-text-link:focus-visible { color: #fff; text-decoration: underline; }
+
+/* Page layout: sidebar on the left, map fills the rest */
+.app { display: flex; height: calc(100vh - var(--pw-header-h)); }
+
+.sidebar {
+  width: var(--pw-sidebar-w);
+  flex-shrink: 0;
+  overflow-y: auto;
+  border-right: 1px solid var(--pw-border);
+  background: #fff;
+}
+
+.panel-section { padding: 1rem; border-bottom: 1px solid var(--pw-border); }
+.panel-title { font-size: 1rem; font-weight: 700; margin-bottom: .75rem; }
+
+.map-area { flex: 1; position: relative; overflow: hidden; }
+#map { position: absolute; inset: 0; }
+
+/* Buttons: green for queries, orange for watch actions */
+.btn-primary {
+  --bs-btn-bg: #198754;
+  --bs-btn-border-color: #198754;
+  --bs-btn-hover-bg: #146c43;
+  --bs-btn-hover-border-color: #146c43;
+  --bs-btn-active-bg: #146c43;
+}
+.btn-accent {
+  --bs-btn-color: #fff;
+  --bs-btn-bg: var(--pw-accent);
+  --bs-btn-border-color: var(--pw-accent);
+  --bs-btn-hover-color: #fff;
+  --bs-btn-hover-bg: var(--pw-accent-dark);
+  --bs-btn-hover-border-color: var(--pw-accent-dark);
+}
+
+/* Details panel: sits off the right edge, slides in when .is-open is added */
+.detail-panel {
+  position: absolute;
+  top: 0;
+  right: 0;
+  bottom: 0;
+  width: var(--pw-detail-w);
+  max-width: 100%;
+  background: #fff;
+  border-left: 1px solid var(--pw-border);
+  box-shadow: -4px 0 12px rgba(0, 0, 0, .08);
+  padding: 1.25rem 1rem;
+  overflow-y: auto;
+  z-index: 1000;                 /* has to be above the Leaflet map layers and controls */
+  transform: translateX(100%);   /* pushed off screen */
+  transition: transform .25s ease;
+}
+.detail-panel.is-open { transform: translateX(0); }
+#detail-close { position: absolute; top: 1rem; right: 1rem; }
+
+/* Type / Received / Decision / Distance list: labels left, values right */
+.detail-facts {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: .3rem 1rem;
+  font-size: .9rem;
+  margin-bottom: 1rem;
+}
+.detail-facts dt { font-weight: 600; color: #6c757d; }
+.detail-facts dd { margin: 0; }
+
+/* Status pill next to the reference number */
+.status-pill {
+  display: inline-block;
+  font-size: .75rem;
+  font-weight: 600;
+  border-radius: 999px;
+  padding: .15rem .6rem;
+}
+/* Same colours as the map dots, light background + dark text so it's readable */
+.status-pill.granted   { background: #d1f0d6; color: #1e6b33; }
+.status-pill.pending   { background: #fdebd0; color: #8a5300; }
+.status-pill.refused   { background: #f8d7da; color: #842029; }
+.status-pill.withdrawn { background: #e9ecef; color: #495057; }
+
+/* Phone: sidebar goes under the map, details slide up from the bottom */
+@media (max-width: 768px) {
+  .main-nav, .brand-tagline { display: none; }
+  .app { flex-direction: column-reverse; }
+  .sidebar { width: 100%; height: 40%; border-right: none; border-top: 1px solid var(--pw-border); }
+  .detail-panel {
+    top: auto;
+    width: 100%;
+    height: 60%;
+    border-left: none;
+    border-top: 1px solid var(--pw-border);
+    border-radius: 1rem 1rem 0 0;
+    transform: translateY(100%);   /* pushed off the bottom */
+  }
+  .detail-panel.is-open { transform: translateY(0); }
 }

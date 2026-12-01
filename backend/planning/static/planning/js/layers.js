@@ -1,7 +1,7 @@
 // layers.js: the base map, county outlines and the planning applications layer.
 
 import { api, qs } from "./api.js";
-import { popupHtml, setViewCount, setViewMessage, showError } from "./ui.js";
+import {showDetails, setViewCount, setViewMessage, showError } from "./ui.js";
 
 // One colour per status so the map is readable at a glance
 const STATUS_COLOURS = {
@@ -18,11 +18,21 @@ const pointStyle = ({ properties }) => {
 
 export function createMap(elementId) {
   const map = L.map(elementId).setView([53.8, -9.52], 11);
-  L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png", {
+
+  const streets = L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png", {
     maxZoom: 19,
-    // OSM licence requirement
     attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors',
   }).addTo(map);
+
+  //satellite imagery from Esri, with attribution to Maxar and Earthstar Geographics
+  const satellite = L.tileLayer(
+    "https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}",
+    { maxZoom: 19, attribution: "Imagery &copy; Esri, Maxar, Earthstar Geographics" }
+  );
+
+  // Layer switcher button under zoom buttons
+  L.control.layers({ Streets: streets, Satellite: satellite }, null, { position: "topleft" }).addTo(map);
+
   return map;
 }
 
@@ -32,7 +42,7 @@ export async function addCounties(map) {
     const geojson = await api("/api/counties/");
     L.geoJSON(geojson, {
       style: { color: "#555", weight: 1, fillOpacity: 0.03 },
-      onEachFeature: (feature, layer) => layer.bindTooltip(feature.properties.name),
+        onEachFeature: (feature, layer) => layer.bindTooltip(feature.properties.name),
     }).addTo(map).bringToBack();
   } catch (error) {
     showError(error);
@@ -48,7 +58,7 @@ export async function addCounties(map) {
 export function addApplications(map) {
   const layer = L.geoJSON(null, {
     pointToLayer: (feature, latlng) => L.circleMarker(latlng, pointStyle(feature)),
-    onEachFeature: (feature, marker) => marker.bindPopup(popupHtml(feature)),
+    onEachFeature: (feature, marker) => marker.on("click", () => showDetails(feature)),
   }).addTo(map);
 
   let controller = null;
