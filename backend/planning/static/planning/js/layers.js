@@ -30,8 +30,8 @@ export function createMap(elementId) {
     { maxZoom: 19, attribution: "Imagery &copy; Esri, Maxar, Earthstar Geographics" }
   );
 
-  // Layer switcher button top right
-  L.control.layers({ Streets: streets, Satellite: satellite }).addTo(map);
+  // Layer switcher button under zoom buttons
+  L.control.layers({ Streets: streets, Satellite: satellite }, null, { position: "topleft" }).addTo(map);
 
   return map;
 }
