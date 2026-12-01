@@ -1,7 +1,7 @@
 // queries.js: the sidebar spatial queries. Pick a tool, then click the map.
 
 import { api, qs } from "./api.js";
-import { popupHtml, setStatus, showError } from "./ui.js";
+import {showDetails, setStatus, showError } from "./ui.js";
 
 const highlight = { radius: 8, color: "#000", fillColor: "#ffd43b", fillOpacity: 0.9, weight: 2 };
 
@@ -17,7 +17,7 @@ export function setUpQueries(map) {
   const showApplications = (geojson, label) => {
     const layer = L.geoJSON(geojson, {
       pointToLayer: (_feature, latlng) => L.circleMarker(latlng, highlight),
-      onEachFeature: (feature, marker) => marker.bindPopup(popupHtml(feature)),
+      onEachFeature: (feature, marker) => marker.on("click", () => showDetails(feature))
     }).addTo(results);
     setStatus(`${label}: ${geojson.features.length} found.`);
     if (geojson.features.length) map.fitBounds(layer.getBounds().pad(0.3), { maxZoom: 15 });

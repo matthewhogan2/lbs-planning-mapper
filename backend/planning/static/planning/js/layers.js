@@ -1,7 +1,7 @@
 // layers.js: the base map, county outlines and the planning applications layer.
 
 import { api, qs } from "./api.js";
-import { popupHtml, setViewCount, setViewMessage, showError } from "./ui.js";
+import {showDetails, setViewCount, setViewMessage, showError } from "./ui.js";
 
 // One colour per status so the map is readable at a glance
 const STATUS_COLOURS = {
@@ -32,7 +32,7 @@ export async function addCounties(map) {
     const geojson = await api("/api/counties/");
     L.geoJSON(geojson, {
       style: { color: "#555", weight: 1, fillOpacity: 0.03 },
-      onEachFeature: (feature, layer) => layer.bindTooltip(feature.properties.name),
+        onEachFeature: (feature, layer) => layer.bindTooltip(feature.properties.name),
     }).addTo(map).bringToBack();
   } catch (error) {
     showError(error);
@@ -48,7 +48,7 @@ export async function addCounties(map) {
 export function addApplications(map) {
   const layer = L.geoJSON(null, {
     pointToLayer: (feature, latlng) => L.circleMarker(latlng, pointStyle(feature)),
-    onEachFeature: (feature, marker) => marker.bindPopup(popupHtml(feature)),
+    onEachFeature: (feature, marker) => marker.on("click", () => showDetails(feature)),
   }).addTo(map);
 
   let controller = null;

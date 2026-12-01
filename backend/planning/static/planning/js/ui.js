@@ -32,29 +32,6 @@ export function showError(error) {
   toast.show();
 }
 
-/** Escape text before putting it in popup HTML (descriptions come from public data). */
-function esc(text) {
-  const div = document.createElement("div");
-  div.textContent = text ?? "";
-  return div.innerHTML;
-}
-
-/** Popup for one planning application; adds the distance when a query returned one. */
-export function popupHtml({ properties: p, geometry}) {
-  const [lng, lat] = geometry.coordinates;
-  const streetView = `https://www.google.com/maps/@?api=1&map_action=pano&viewpoint=${lat},${lng}`;
-
-  const distance = p.distance_m != null ? `Distance: ${p.distance_m.toLocaleString()} m<br>` : "";
-
-  return `
-    <strong>${esc(p.reference)}</strong><br>
-    ${esc(p.description)}<br>
-    <em>${esc(p.address || "No address given")}</em><br>
-    Status: ${esc(p.status)}<br>
-    Received: ${esc(p.received_date)}<br>
-    ${distance} <a href ="${streetView}" target="_blank" rel="noopener">View site in Street View </a>`;
-}
-
 /** Any other message for the in-view line, e.g. while loading or after a failed load. */
 export function setViewMessage(text) {
   viewCountEl.textContent = text;
