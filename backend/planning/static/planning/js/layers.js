@@ -18,11 +18,21 @@ const pointStyle = ({ properties }) => {
 
 export function createMap(elementId) {
   const map = L.map(elementId).setView([53.8, -9.52], 11);
-  L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png", {
+
+  const streets = L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png", {
     maxZoom: 19,
-    // OSM licence requirement
     attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors',
   }).addTo(map);
+
+  //satellite imagery from Esri, with attribution to Maxar and Earthstar Geographics
+  const satellite = L.tileLayer(
+    "https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}",
+    { maxZoom: 19, attribution: "Imagery &copy; Esri, Maxar, Earthstar Geographics" }
+  );
+
+  // Layer switcher button top right
+  L.control.layers({ Streets: streets, Satellite: satellite }).addTo(map);
+
   return map;
 }
 
