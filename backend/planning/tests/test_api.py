@@ -178,3 +178,37 @@ class SpatialApiTests(APITestCase):
         res = self.client.patch(f"/api/applications/{self.a.pk}/", {"received_date": "2026-03-01"}, format="json")
         self.assertEqual(res.status_code, 400)
         self.assertEqual(res.data["field"], "decision_date")
+
+    # ALERTS new applications inside the users watch area
+    def test_alerts_need_login(self):
+        res = self.client.get("/api/applications/alerts/")
+        self.assertEqual(res.status_code, 403)
+
+    def test_alerts_only_new_applications_in_my_areas(self):
+        from planning.models import AreaOfInterest
+
+        other = get_user_model().objects.create_user("other", password="pw-12345-test")
+        # area covers A and B someone else's area covers C
+        AreaOfInterest.objects.create(
+            owner=self.user, name="Westport town",
+            area=Polygon.from_bbox((-9.53, 53.79, -9.50, 53.81)))
+        AreaOfInterest.objects.create(
+            owner=other, name="Not mine",
+            area=Polygon.from_bbox((-9.53, 53.815, -9.51, 53.83)))
+        # A is new, B is old
+        self.a.received_date = date(2026, 3, 1)
+        self.a.save()
+        self.b.received_date = date(2025, 12, 1)
+        self.b.save()
+
+        self.client.force_authenticate(self.user)
+        res = self.client.get("/api/applications/alerts/?since=2026-01-01")
+        self.assertEqual(res.status_code, 200)
+        refs = [f["properties"]["reference"] for f in res.data["features"]]
+        self.assertEqual(refs, ["A"])  #not B too old not C someone else's area
+
+    def test_alerts_bad_date_is_400(self):
+        self.client.force_authenticate(self.user)
+        res = self.client.get("/api/applications/alerts/?since=yesterday")
+        self.assertEqual(res.status_code, 400)
+        self.assertEqual(res.data["field"], "since")

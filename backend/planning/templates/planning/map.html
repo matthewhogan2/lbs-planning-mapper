@@ -24,6 +24,13 @@
       </span>
     </a>
 
+    <!-- Alerts button, only shows when logged in (watches.js) -->
+    <nav class="main-nav" aria-label="Main">
+      <button id="alerts-btn" type="button" class="nav-item nav-button" hidden>
+        Alerts <span id="alert-badge" class="alert-badge" hidden>0</span>
+      </button>
+    </nav>
+
     <div class="account">
       {% if user.is_authenticated %}
         <span class="d-none d-sm-inline">{{ user.username }}</span>
@@ -78,6 +85,12 @@
         <button id="draw-area-btn" type="button" class="btn btn-accent w-100 mb-2">Draw Watch Area</button>
         <button id="draw-route-btn" type="button" class="btn btn-outline-dark w-100">Draw Route</button>
         <p id="draw-hint" class="small text-muted mt-2 mb-0"></p>
+      </section>
+
+            <!-- The user's saved watch areas (watches.js) -->
+      <section id="watches-section" class="panel-section" hidden>
+        <h2 class="panel-title">My watch areas</h2>
+        <ul id="watches-list" class="watches-list"></ul>
       </section>
 
       <section id="results-section" class="panel-section" hidden>
