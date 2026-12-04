@@ -61,7 +61,8 @@ export function setUpDrawing(map) {
         const saved = await api("/api/areas/", { method: "POST", body: feature });
         const applications = await api(`/api/areas/${saved.id}/applications/`);
         showResults(map, drawnLayer, applications, name, "inside this area");
-      } else {
+      } 
+      else {
         const saved = await api("/api/routes/", { method: "POST", body: feature });
         const result = await api(`/api/routes/${saved.id}/nearby/?m=${ROUTE_BUFFER_M}`);
         // Draw the corridor that was searched, so the user can see the buffer
@@ -73,6 +74,14 @@ export function setUpDrawing(map) {
       showError(error);
     }
   });
+
+   // Clear drawing: remove the shape, buffer and results, and hide the list
+  document.getElementById("clear-drawing").addEventListener("click", () => {
+    drawnLayer.clearLayers();
+    document.getElementById("results-section").hidden = true;
+    setStatus("");
+  });
+
 }
 
 /** Highlight the results on the map and list them in the sidebar. */
