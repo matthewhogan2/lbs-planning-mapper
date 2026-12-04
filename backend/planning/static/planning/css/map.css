@@ -2,11 +2,12 @@
 :root {
   --pw-navy: #0f1f33;
   --pw-accent: #f08c2e;
-  --pw-accent-dark: #d97514;
   --pw-border: #dee2e6;
   --pw-header-h: 64px;
   --pw-sidebar-w: 300px;
   --pw-detail-w: 340px;
+  --pw-accent-dark: #b8560b; 
+  --pw-accent-darker: #96460a;
 }
 
 html, body { height: 100%; margin: 0; }
@@ -81,14 +82,38 @@ html, body { height: 100%; margin: 0; }
   --bs-btn-hover-border-color: #146c43;
   --bs-btn-active-bg: #146c43;
 }
+
 .btn-accent {
   --bs-btn-color: #fff;
-  --bs-btn-bg: var(--pw-accent);
-  --bs-btn-border-color: var(--pw-accent);
+  --bs-btn-bg: var(--pw-accent-dark);
+  --bs-btn-border-color: var(--pw-accent-dark);
   --bs-btn-hover-color: #fff;
-  --bs-btn-hover-bg: var(--pw-accent-dark);
-  --bs-btn-hover-border-color: var(--pw-accent-dark);
+  --bs-btn-hover-bg: var(--pw-accent-darker);
+  --bs-btn-hover-border-color: var(--pw-accent-darker);
+  --bs-btn-active-bg: var(--pw-accent-darker);
+  --bs-btn-disabled-bg: var(--pw-accent-dark);
+  --bs-btn-disabled-border-color: var(--pw-accent-dark);
 }
+
+/* Results list under "Watch & explore": one button per application */
+.results-list { list-style: none; margin: 0; padding: 0; max-height: 320px; overflow-y: auto; }
+.results-list button {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  gap: .5rem;
+  text-align: left;
+  border: none;
+  border-top: 1px solid var(--pw-border);
+  background: none;
+  padding: .55rem .25rem;
+  font-size: .85rem;
+  cursor: pointer;
+}
+.results-list button:hover { background: #fdf6ee; }
+.results-list .result-ref { font-weight: 600; white-space: nowrap; }
+.results-list .result-address { color: #5b6878; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
 
 /* Details panel: sits off the right edge, slides in when .is-open is added */
 .detail-panel {
