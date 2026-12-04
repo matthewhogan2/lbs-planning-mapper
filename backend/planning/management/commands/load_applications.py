@@ -33,6 +33,21 @@ def ms_to_date(value):
     return datetime.fromtimestamp(value / 1000, tz=timezone.utc).date()
 
 
+def to_number(value, cast=float):
+    """NPAD leaves numbers empty or 0 when not recorded: treat both as unknown."""
+    try:
+        number = cast(value)
+    except (TypeError, ValueError):
+        return None
+    return number if number > 0 else None
+
+
+def clean_url(value):
+    """Only keep real web links, so the app never shows a broken button."""
+    value = (value or "").strip()
+    return value[:300] if value.startswith(("http://", "https://")) else ""
+
+
 def map_status(decision, app_status):
     decision = (decision or "").upper()
     app_status = (app_status or "").upper()
@@ -91,6 +106,10 @@ class Command(BaseCommand):
                         "app_type": map_type(props.get("DevelopmentDescription")),
                         "received_date": received,
                         "decision_date": ms_to_date(props.get("DecisionDate")),
+                        "details_url": clean_url(props.get("LinkAppDetails")),
+                        "floor_area_m2": to_number(props.get("FloorArea")),
+                        "residential_units": to_number(props.get("NumResidentialUnits"), int),
+                        "site_area_ha": to_number(props.get("AreaofSite")),
                         "location": GEOSGeometry(json.dumps(geometry), srid=4326),
                     },
                 )

@@ -230,3 +230,37 @@ class PwaTests(APITestCase):
         manifest = json.loads(res.content)
         self.assertEqual(manifest["display"], "standalone")
         self.assertEqual({icon["sizes"] for icon in manifest["icons"]}, {"192x192", "512x512"})
+
+
+class LoadApplicationsTests(APITestCase):
+    def test_loads_npad_details_and_ignores_blank_values(self):
+        import json
+        import tempfile
+
+        from django.core.management import call_command
+
+        geojson = {"type": "FeatureCollection", "features": [
+            {"type": "Feature", "geometry": {"type": "Point", "coordinates": [-9.52, 53.80]},
+             "properties": {"ApplicationNumber": "24/100", "DevelopmentDescription": "new dwelling",
+                            "ReceivedDate": 1735689600000, "LinkAppDetails": "https://example.ie/app/24-100",
+                            "FloorArea": 180.5, "NumResidentialUnits": 1, "AreaofSite": 0.4}},
+            {"type": "Feature", "geometry": {"type": "Point", "coordinates": [-9.51, 53.80]},
+             "properties": {"ApplicationNumber": "24/101", "DevelopmentDescription": "shed",
+                            "ReceivedDate": 1735689600000, "LinkAppDetails": "not a link",
+                            "FloorArea": 0, "NumResidentialUnits": None, "AreaofSite": ""}},
+        ]}
+        with tempfile.NamedTemporaryFile("w", suffix=".geojson", delete=False) as f:
+            json.dump(geojson, f)
+        call_command("load_applications", f.name, stdout=open("/dev/null", "w"))
+
+        full = PlanningApplication.objects.get(reference="24/100")
+        self.assertEqual(full.details_url, "https://example.ie/app/24-100")
+        self.assertEqual(full.floor_area_m2, 180.5)
+        self.assertEqual(full.residential_units, 1)
+        self.assertEqual(full.site_area_ha, 0.4)
+
+        blank = PlanningApplication.objects.get(reference="24/101")
+        self.assertEqual(blank.details_url, "")      # not a real link: no broken button
+        self.assertIsNone(blank.floor_area_m2)        # 0 means "not recorded"
+        self.assertIsNone(blank.residential_units)
+        self.assertIsNone(blank.site_area_ha)

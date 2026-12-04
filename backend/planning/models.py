@@ -41,6 +41,11 @@ class PlanningApplication(models.Model):
     status = models.CharField(max_length=20, choices=Status.choices, default=Status.PENDING)
     received_date = models.DateField()
     decision_date = models.DateField(null=True, blank=True)
+    # Extra NPAD details (blank when the council didn't record them)
+    details_url = models.URLField(max_length=300, blank=True)  # council page with the plans and drawings
+    floor_area_m2 = models.FloatField(null=True, blank=True)
+    residential_units = models.PositiveIntegerField(null=True, blank=True)
+    site_area_ha = models.FloatField(null=True, blank=True)
     location = models.PointField(srid=4326)
     created_at = models.DateTimeField(auto_now_add=True)
     updated_at = models.DateTimeField(auto_now=True)
