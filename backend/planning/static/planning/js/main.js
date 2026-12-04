@@ -2,6 +2,7 @@ import { addApplications, addCounties, createMap } from "./layers.js";
 import { setUpQueries } from "./queries.js";
 import { setUpDrawing } from "./draw.js";
 import { setUpWatches } from "./watches.js";
+import { setUpPwa } from "./pwa.js";
 
 const map = createMap("map");
 addCounties(map);
@@ -13,3 +14,5 @@ setUpQueries(map);
 const resultsLayer = L.featureGroup().addTo(map);
 setUpDrawing(map, resultsLayer);
 setUpWatches(map, resultsLayer);
+
+setUpPwa();

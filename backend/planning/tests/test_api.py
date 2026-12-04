@@ -212,3 +212,21 @@ class SpatialApiTests(APITestCase):
         res = self.client.get("/api/applications/alerts/?since=yesterday")
         self.assertEqual(res.status_code, 400)
         self.assertEqual(res.data["field"], "since")
+
+
+class PwaTests(APITestCase):
+    def test_service_worker_served_from_root(self):
+        res = self.client.get("/sw.js")
+        self.assertEqual(res.status_code, 200)
+        self.assertEqual(res["Content-Type"], "application/javascript")
+        self.assertEqual(res["Cache-Control"], "no-cache")
+        self.assertIn(b"addEventListener(\"fetch\"", res.content)
+
+    def test_manifest_is_valid_json_with_icons(self):
+        import json
+
+        res = self.client.get("/manifest.webmanifest")
+        self.assertEqual(res.status_code, 200)
+        manifest = json.loads(res.content)
+        self.assertEqual(manifest["display"], "standalone")
+        self.assertEqual({icon["sizes"] for icon in manifest["icons"]}, {"192x192", "512x512"})
