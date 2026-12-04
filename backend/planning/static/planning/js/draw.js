@@ -6,7 +6,7 @@ const ROUTE_BUFFER_M = 500; // how far either side of a route to search
 const shapeStyle = { color: "#d9741a", weight: 3, dashArray: "8 5", fillOpacity: 0.15 };
 const resultStyle = { radius: 8, color: "#0f1f33", fillColor: "#ffd43b", fillOpacity: 0.9, weight: 2 };
 
-export function setUpDrawing(map) {
+export function setUpDrawing(map, drawnLayer) {
   const areaBtn = document.getElementById("draw-area-btn");
   const routeBtn = document.getElementById("draw-route-btn");
   const hint = document.getElementById("draw-hint");
@@ -20,8 +20,7 @@ export function setUpDrawing(map) {
     return;
   }
 
-  // Everything this tool puts on the map: the shape, the route buffer, the results
-  const drawnLayer = L.featureGroup().addTo(map);
+
   let mode = null; // "area" or "route", set when a button is clicked
 
   // Leaflet.draw tools, started from our own buttons instead of its toolbar
@@ -61,6 +60,7 @@ export function setUpDrawing(map) {
         const saved = await api("/api/areas/", { method: "POST", body: feature });
         const applications = await api(`/api/areas/${saved.id}/applications/`);
         showResults(map, drawnLayer, applications, name, "inside this area");
+        document.dispatchEvent(new Event("watches:changed")); // refresh My watch areas + alerts
       } 
       else {
         const saved = await api("/api/routes/", { method: "POST", body: feature });
@@ -85,7 +85,7 @@ export function setUpDrawing(map) {
 }
 
 /** Highlight the results on the map and list them in the sidebar. */
-function showResults(map, drawnLayer, geojson, name, where) {
+export function showResults(map, drawnLayer, geojson, name, where) {
   const count = geojson.features.length;
   setStatus(`${name}: ${count} found.`);
 
@@ -93,7 +93,9 @@ function showResults(map, drawnLayer, geojson, name, where) {
     pointToLayer: (_feature, latlng) => L.circleMarker(latlng, resultStyle),
     onEachFeature: (feature, marker) => marker.on("click", () => showDetails(feature)),
   }).addTo(drawnLayer);
-  map.fitBounds(drawnLayer.getBounds().pad(0.2), { maxZoom: 16 });
+  
+const bounds = drawnLayer.getBounds();
+if (bounds.isValid()) map.fitBounds(bounds.pad(0.2), { maxZoom: 16 }); // nothing to zoom to if empty
 
   // Sidebar list: built with createElement/textContent so data is never treated as HTML
   document.getElementById("results-title").textContent = name;

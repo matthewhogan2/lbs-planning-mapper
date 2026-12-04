@@ -39,6 +39,19 @@ html, body { height: 100%; margin: 0; }
   font-size: .95rem;
   position: relative;
 }
+
+.nav-button { background: none; border: none; font: inherit; cursor: pointer; }
+.nav-button:hover { background: rgba(255, 255, 255, .1); }
+.alert-badge {
+  background: var(--pw-accent);
+  color: var(--pw-navy);
+  font-weight: 700;
+  font-size: .72rem;
+  border-radius: 999px;
+  padding: .05rem .45rem;
+  margin-left: .3rem;
+}
+
 .nav-item.is-active { background: rgba(240, 140, 46, .25); color: var(--pw-accent); }
 
 /* Login/logout on the right */
@@ -114,6 +127,29 @@ html, body { height: 100%; margin: 0; }
 .results-list .result-ref { font-weight: 600; white-space: nowrap; }
 .results-list .result-address { color: #5b6878; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 
+/* My watch areas: name (click to show) + delete button */
+.watches-list { list-style: none; margin: 0; padding: 0; }
+.watches-list li { display: flex; align-items: center; border-top: 1px solid var(--pw-border); }
+.watches-list .watch-show {
+  flex: 1;
+  text-align: left;
+  border: none;
+  background: none;
+  padding: .55rem .25rem;
+  font-size: .9rem;
+  font-weight: 600;
+  cursor: pointer;
+}
+.watches-list .watch-show:hover { background: #fdf6ee; }
+.watches-list .watch-delete {
+  border: none;
+  background: none;
+  color: #842029;
+  font-size: .8rem;
+  padding: .55rem .5rem;
+  cursor: pointer;
+}
+.watches-list .watch-empty { color: #5b6878; font-size: .85rem; padding: .4rem 0; border-top: none; }
 
 /* Details panel: sits off the right edge, slides in when .is-open is added */
 .detail-panel {
@@ -162,7 +198,7 @@ html, body { height: 100%; margin: 0; }
 
 /* Phone: sidebar goes under the map, details slide up from the bottom */
 @media (max-width: 768px) {
-  .main-nav, .brand-tagline { display: none; }
+  .brand-tagline { display: none; }
   .app { flex-direction: column-reverse; }
   .sidebar { width: 100%; height: 40%; border-right: none; border-top: 1px solid var(--pw-border); }
   .detail-panel {

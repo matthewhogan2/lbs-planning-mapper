@@ -1,11 +1,15 @@
-// main.js: entry point. Builds the map and wires the modules together.
-
 import { addApplications, addCounties, createMap } from "./layers.js";
 import { setUpQueries } from "./queries.js";
 import { setUpDrawing } from "./draw.js";
+import { setUpWatches } from "./watches.js";
 
 const map = createMap("map");
 addCounties(map);
 addApplications(map);
 setUpQueries(map);
-setUpDrawing(map);
+
+//one layer shared by drawing, saved areas and alerts, so Clear removes them all.
+//added last so the highlighted results sit on top of the normal dots.
+const resultsLayer = L.featureGroup().addTo(map);
+setUpDrawing(map, resultsLayer);
+setUpWatches(map, resultsLayer);

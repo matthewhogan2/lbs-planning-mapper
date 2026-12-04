@@ -5,15 +5,20 @@
   GET    /api/applications/nearest/?lat=&lng=&n=10    query 1: the N closest applications
   GET    /api/applications/within/?lat=&lng=&km=2     query 2: applications within X km
   POST / PATCH / DELETE /api/applications/<id>/       edit (admins only)
+  GET    /api/applications/alerts/?since=YYYY-MM-DD    new applications inside my watch areas login
 """
+
+from datetime import date, timedelta
+
 from django.contrib.gis.db.models.functions import Distance
-from rest_framework import viewsets
+from django.db.models import Exists, OuterRef
+from rest_framework import permissions, viewsets
 from rest_framework.decorators import action
 from rest_framework.exceptions import ValidationError
 from rest_framework.response import Response
 from rest_framework_gis.filters import InBBoxFilter
 
-from ..models import PlanningApplication
+from ..models import AreaOfInterest, PlanningApplication
 from ..permissions import IsAdminOrReadOnly
 from ..serializers import PlanningApplicationSerializer
 from ..spatial import get_float, get_point, within_metres
@@ -68,4 +73,25 @@ class PlanningApplicationViewSet(viewsets.ModelViewSet):
         point = get_point(request.query_params)
         km = get_float(request.query_params, "km", 0.1, 50, default=2)
         qs = within_metres(self.get_queryset(), point, km * 1000)
+        return Response(self.get_serializer(qs, many=True).data)
+
+    @action(detail=False, permission_classes=[permissions.IsAuthenticated])
+    def alerts(self, request):
+
+        """
+        GET /api/applications/alerts/?since=2026-11-01
+        Shows any new applications inside any of my watch areas. Default is the last 30 days if no date is given.
+        Exists + OuterRef checks each point against the areas in one query.
+        """
+
+        raw = request.query_params.get("since")
+        try:
+            since = date.fromisoformat(raw) if raw else date.today() - timedelta(days=30)
+        except ValueError:
+            raise ValidationError({"since": "Use a date like 2026-11-01."})
+
+        in_my_areas = AreaOfInterest.objects.filter(
+            owner=request.user, area__contains=OuterRef("location")
+        )
+        qs = PlanningApplication.objects.filter(received_date__gte=since).filter(Exists(in_my_areas))
         return Response(self.get_serializer(qs, many=True).data)
