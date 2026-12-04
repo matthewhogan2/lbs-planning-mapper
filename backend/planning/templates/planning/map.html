@@ -93,6 +93,7 @@
         <h2 class="panel-title">Watch &amp; explore</h2>
         <button id="draw-area-btn" type="button" class="btn btn-accent w-100 mb-2">Draw Watch Area</button>
         <button id="draw-route-btn" type="button" class="btn btn-outline-dark w-100">Draw Route</button>
+        <button id="near-me-btn" type="button" class="btn btn-outline-dark w-100 mt-2">Near Me</button>
         <p id="draw-hint" class="small text-muted mt-2 mb-0"></p>
       </section>
 
@@ -136,11 +137,18 @@
           <dt>Received</dt> <dd id="detail-received"></dd>
           <dt>Decision</dt> <dd id="detail-decision"></dd>
           <dt>Distance</dt> <dd id="detail-distance"></dd>
+          <dt>Floor area</dt> <dd id="detail-floor-area"></dd>
+          <dt>Units</dt> <dd id="detail-units"></dd>
+          <dt>Site area</dt> <dd id="detail-site-area"></dd>
         </dl>
 
         <h3 class="panel-title">Description</h3>
         <p id="detail-description" class="small"></p>
 
+        <!-- Plans and drawings stay on the council's portal (copyright), so we link to them -->
+        <a id="detail-plans" class="btn btn-accent w-100 mb-2" target="_blank" rel="noopener" hidden>
+          View plans &amp; drawings ↗
+        </a>
         <a id="detail-streetview" class="btn btn-outline-dark w-100" target="_blank" rel="noopener">
           View nearest Street View ↗
         </a>

@@ -11,6 +11,13 @@ export function setUpDrawing(map, drawnLayer) {
   const routeBtn = document.getElementById("draw-route-btn");
   const hint = document.getElementById("draw-hint");
 
+  // Clear drawing (works logged out too, e.g. after Near Me): remove the shape, buffer and results, and hide the list
+  document.getElementById("clear-drawing").addEventListener("click", () => {
+    drawnLayer.clearLayers();
+    document.getElementById("results-section").hidden = true;
+    setStatus("");
+  });
+
   // Areas and routes belong to a user, so drawing needs a login
   const loggedIn = document.body.dataset.loggedIn === "true";
   if (!loggedIn) {
@@ -75,12 +82,7 @@ export function setUpDrawing(map, drawnLayer) {
     }
   });
 
-   // Clear drawing: remove the shape, buffer and results, and hide the list
-  document.getElementById("clear-drawing").addEventListener("click", () => {
-    drawnLayer.clearLayers();
-    document.getElementById("results-section").hidden = true;
-    setStatus("");
-  });
+
 
 }
 

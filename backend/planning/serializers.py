@@ -26,6 +26,7 @@ class PlanningApplicationSerializer(GeoFeatureModelSerializer):
         fields = [
             "id", "reference", "description", "address", "app_type", "status",
             "received_date", "decision_date", "distance_m",
+            "details_url", "floor_area_m2", "residential_units", "site_area_ha",
         ]
 
     def get_distance_m(self, obj):

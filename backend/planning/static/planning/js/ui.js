@@ -55,6 +55,14 @@ export function showDetails(feature) {
   setText("detail-decision", p.decision_date ?? "Not decided");
   setText("detail-distance", p.distance_m != null ? `${p.distance_m.toLocaleString()} m` : "Not measured");
   setText("detail-description", p.description);
+  setText("detail-floor-area", p.floor_area_m2 != null ? `${p.floor_area_m2.toLocaleString()} m²` : "Not given");
+  setText("detail-units", p.residential_units ?? "Not given");
+  setText("detail-site-area", p.site_area_ha != null ? `${p.site_area_ha} ha` : "Not given");
+
+  // Link to the council's page for this application (plans and drawings), when NPAD has one
+  const plans = document.getElementById("detail-plans");
+  plans.href = p.details_url || "#";
+  plans.hidden = !p.details_url;
 
   pill.textContent = p.status;
   pill.className = `status-pill ${p.status.toLowerCase()}`;

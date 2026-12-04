@@ -21,7 +21,7 @@ echo "Downloading Mayo planning applications received since $SINCE..."
 curl -G --fail -o mayo_applications.geojson \
   "https://services.arcgis.com/NzlPQPKn5QF9v2US/arcgis/rest/services/IrishPlanningApplications/FeatureServer/0/query" \
   --data-urlencode "where=PlanningAuthority='Mayo County Council' AND ReceivedDate >= DATE '$SINCE'" \
-  --data-urlencode "outFields=ApplicationNumber,DevelopmentDescription,DevelopmentAddress,ApplicationStatus,Decision,ReceivedDate,DecisionDate" \
+  --data-urlencode "outFields=ApplicationNumber,DevelopmentDescription,DevelopmentAddress,ApplicationStatus,Decision,ReceivedDate,DecisionDate,LinkAppDetails,FloorArea,NumResidentialUnits,AreaofSite" \
   --data-urlencode "orderByFields=ReceivedDate DESC" \
   --data-urlencode "resultRecordCount=1000" \
   --data-urlencode "outSR=4326" \
