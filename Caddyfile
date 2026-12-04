@@ -5,6 +5,9 @@
 
 	# Static files straight from the shared volume (no Django involved)
 	handle_path /static/* {
+		# Browsers must check for a newer file on every load (cheap: 304 if unchanged),
+		# so a deploy is never hidden behind an old cached CSS/JS file
+		header Cache-Control "no-cache"
 		root * /srv/static
 		file_server
 	}
