@@ -58,6 +58,26 @@ class SpatialApiTests(APITestCase):
         res = self.client.get("/api/applications/?status=banana")
         self.assertEqual(res.status_code, 400)
 
+
+    def test_county_filter(self):
+        #small county around A, B and C but not FAR
+        box = Polygon.from_bbox((-9.53, 53.79, -9.50, 53.83))
+        County.objects.create(name="Westport", boundary=MultiPolygon(box, srid=4326))
+
+        res = self.client.get("/api/applications/?county=westport")  # lowercase on purpose
+        refs = [f["properties"]["reference"] for f in res.data["features"]]
+        self.assertEqual(sorted(refs), ["A", "B", "C"])
+
+    def test_counties_say_how_many_applications_are_inside(self):
+        res = self.client.get("/api/counties/")
+        counts = {f["properties"]["name"]: f["properties"]["application_count"] for f in res.data["features"]}
+        self.assertEqual(counts, {"Mayo": 4})
+
+    def test_unknown_county_is_400(self):
+        res = self.client.get("/api/applications/?county=Narnia")
+        self.assertEqual(res.status_code, 400)
+
+
     # --- query 1: nearest ------------------------------------------------
     def test_nearest_orders_by_distance(self):
         res = self.client.get("/api/applications/nearest/?lat=53.80&lng=-9.52&n=3")

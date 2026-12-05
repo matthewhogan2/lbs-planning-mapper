@@ -17,7 +17,7 @@ const pointStyle = ({ properties }) => {
 };
 
 export function createMap(elementId) {
-  const map = L.map(elementId).setView([53.8, -9.52], 11);
+  const map = L.map(elementId, { preferCanvas: true }).setView([53.8, -9.52], 11);  
 
   const streets = L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png", {
     maxZoom: 19,
@@ -36,17 +36,38 @@ export function createMap(elementId) {
   return map;
 }
 
-/** County boundaries: loaded once, drawn faintly behind everything else. */
+/*
+ County boundaries: loaded once, drawn faintly behind everything else also fills the county dropdown. Picking one zooms to it and tells the
+ applications layer to only show that county (?county=, ST_Within on the server).
+ */
 export async function addCounties(map) {
+  const select = document.getElementById("county-filter");
+  const layersByName = {}; // county name -> its outline, so we can zoom to it
+
   try {
     const geojson = await api("/api/counties/");
     L.geoJSON(geojson, {
       style: { color: "#555", weight: 1, fillOpacity: 0.03 },
-        onEachFeature: (feature, layer) => layer.bindTooltip(feature.properties.name),
+      onEachFeature: (feature, layer) => {
+        const { name, application_count } = feature.properties;
+        layer.bindTooltip(`${name}: ${application_count.toLocaleString()} applications`);
+        layersByName[name] = layer;
+        // only offer counties we actually have data for
+        if (application_count > 0) {
+          select.add(new Option(`${name} (${application_count.toLocaleString()})`, name));
+        }
+      },
     }).addTo(map).bringToBack();
   } catch (error) {
     showError(error);
   }
+
+    select.addEventListener("change", () => {
+    const name = select.value; // "" means all counties
+    // jump no animation first so the map is already showing the county when the dots load faster
+    if (name) map.fitBounds(layersByName[name].getBounds(), { animate: false });
+    document.dispatchEvent(new CustomEvent("county:changed", { detail: name }));
+  });
 }
 
 /**
@@ -55,6 +76,10 @@ export async function addCounties(map) {
  * from the GiST index. A newer request cancels the previous one (AbortController),
  * so fast panning never draws stale results.
  */
+
+
+const MIN_ZOOM = 10; // below this, "All counties" shows nothing
+
 export function addApplications(map) {
   const layer = L.geoJSON(null, {
     pointToLayer: (feature, latlng) => L.circleMarker(latlng, pointStyle(feature)),
@@ -63,14 +88,26 @@ export function addApplications(map) {
 
   let controller = null;
   let timer = null;
+  let county = ""; // set by the county dropdown, "" = all counties
 
   async function loadVisible() {
     controller?.abort();
+
+    // With no county picked, zoomed out over Ireland would mean ~26,000 dots and a frozen phone,
+    // so only load once you're zoomed in (or a county is picked, which caps it at that county)
+    if (!county && map.getZoom() < MIN_ZOOM) {
+      layer.clearLayers();
+      setViewMessage("Zoom in or pick a county to see applications");
+      return;
+    }
+
     controller = new AbortController();
     setViewMessage("Loading applications...");
     try {
       const bbox = map.getBounds().toBBoxString(); // "west,south,east,north"
-      const geojson = await api(`/api/applications/?${qs({ in_bbox: bbox })}`, {
+      const params = { in_bbox: bbox };
+      if (county) params.county = county;
+      const geojson = await api(`/api/applications/?${qs(params)}`, {
         signal: controller.signal,
       });
       layer.clearLayers().addData(geojson);
@@ -83,6 +120,13 @@ export function addApplications(map) {
       showError(error);
     }
   }
+
+//load straight away
+  document.addEventListener("county:changed", (event) => {
+    county = event.detail;
+    clearTimeout(timer);
+    loadVisible();
+  });
 
   // Wait until panning settles before asking the server (debounce)
   map.on("moveend", () => {
