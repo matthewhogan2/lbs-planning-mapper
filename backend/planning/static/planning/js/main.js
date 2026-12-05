@@ -4,6 +4,7 @@ import { setUpDrawing } from "./draw.js";
 import { setUpWatches } from "./watches.js";
 import { setUpNearMe } from "./locate.js";
 import { setUpPwa } from "./pwa.js";
+import { setUpAlerts } from "./alerts.js";
 
 const map = createMap("map");
 addCounties(map);
@@ -16,5 +17,6 @@ const resultsLayer = L.featureGroup().addTo(map);
 setUpDrawing(map, resultsLayer);
 setUpWatches(map, resultsLayer);
 setUpNearMe(map, resultsLayer);
+setUpAlerts(map, resultsLayer);
 
 setUpPwa();

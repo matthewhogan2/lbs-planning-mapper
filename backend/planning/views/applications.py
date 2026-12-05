@@ -21,7 +21,7 @@ from rest_framework_gis.filters import InBBoxFilter
 from ..models import AreaOfInterest, County, PlanningApplication
 from ..permissions import IsAdminOrReadOnly
 from ..serializers import PlanningApplicationSerializer
-from ..spatial import get_float, get_point, within_metres
+from ..spatial import get_float, get_point, get_since, within_metres
 
 
 class PlanningApplicationViewSet(viewsets.ModelViewSet):
@@ -92,12 +92,8 @@ class PlanningApplicationViewSet(viewsets.ModelViewSet):
         Exists + OuterRef checks each point against the areas in one query.
         """
 
-        raw = request.query_params.get("since")
-        try:
-            since = date.fromisoformat(raw) if raw else date.today() - timedelta(days=30)
-        except ValueError:
-            raise ValidationError({"since": "Use a date like 2026-11-01."})
-
+        since = get_since(request.query_params)
+        
         in_my_areas = AreaOfInterest.objects.filter(
             owner=request.user, area__contains=OuterRef("location")
         )

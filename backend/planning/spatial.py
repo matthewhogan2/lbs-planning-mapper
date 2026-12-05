@@ -11,6 +11,7 @@ from django.contrib.gis.db.models.functions import Distance, GeomOutputGeoFunc
 from django.contrib.gis.geos import Point
 from django.contrib.gis.measure import D
 from rest_framework.exceptions import ValidationError
+from datetime import date, timedelta
 
 # Rough bounding box of the island of Ireland (lng/lat)
 IRELAND_BBOX = (-11.0, 51.2, -5.3, 55.6)
@@ -33,7 +34,16 @@ def get_float(params, name, lo, hi, default=None):
         raise ValidationError({name: f"Must be between {lo} and {hi}."})
     return value
 
-
+def get_since(params, default_days=30):
+    """Read ?since=YYYY-MM-DD for the alerts. No date given means the last `default_days` days."""
+    raw = params.get("since")
+    if not raw:
+        return date.today() - timedelta(days=default_days)
+    try:
+        return date.fromisoformat(raw)
+    except ValueError:
+        raise ValidationError({"since": "Use a date like 2026-11-01."})
+    
 def get_point(params):
     """Build a Point from ?lat=&lng=, rejecting anything outside Ireland."""
     min_x, min_y, max_x, max_y = IRELAND_BBOX

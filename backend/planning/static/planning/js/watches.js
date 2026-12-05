@@ -1,40 +1,15 @@
-import { api, qs } from "./api.js";
+import { api } from "./api.js";
 import { showResults } from "./draw.js";
 import { showError } from "./ui.js";
 
-const LAST_VISIT_KEY = "planningWatch.lastSeenAlerts";
 const areaStyle = { color: "#d9741a", weight: 3, dashArray: "8 5", fillOpacity: 0.15 };
-
-//date the user last opened their alerts (YYYY-MM-DD). First time: 30 days ago.
-//localStorage can be blocked (private mode) so it falls back quietly.
-function lastSeen() {
-  try {
-    const saved = localStorage.getItem(LAST_VISIT_KEY);
-    if (saved) return saved;
-  } catch {}
-  const d = new Date();
-  d.setDate(d.getDate() - 30);
-  return d.toISOString().slice(0, 10);
-}
-
-function markSeen() {
-  try {
-    localStorage.setItem(LAST_VISIT_KEY, new Date().toISOString().slice(0, 10));
-  } catch {}
-}
 
 export function setUpWatches(map, resultsLayer) {
   if (document.body.dataset.loggedIn !== "true") return; //watch areas belong to a user
 
   const section = document.getElementById("watches-section");
   const list = document.getElementById("watches-list");
-  const alertsBtn = document.getElementById("alerts-btn");
-  const badge = document.getElementById("alert-badge");
   section.hidden = false;
-  alertsBtn.hidden = false;
-
-  let alerts = { features: [] };
-  let since = lastSeen();
 
   // Show one saved area: draw it, then list the applications inside it
   async function showArea(area) {
@@ -49,7 +24,7 @@ export function setUpWatches(map, resultsLayer) {
     await api(`/api/areas/${area.id}/`, { method: "DELETE" });
     resultsLayer.clearLayers();
     document.getElementById("results-section").hidden = true;
-    refresh();
+    document.dispatchEvent(new Event("watches:changed")); // reloads this list and the alerts
   }
 
   async function loadWatches() {
@@ -84,26 +59,7 @@ export function setUpWatches(map, resultsLayer) {
     }
   }
 
-  // Badge = number of new applications inside my areas since I last looked
-  async function loadAlerts() {
-    alerts = await api(`/api/applications/alerts/?${qs({ since })}`);
-    const count = alerts.features.length;
-    badge.textContent = count;
-    badge.hidden = count === 0;
-  }
-
-  alertsBtn.addEventListener("click", () => {
-    resultsLayer.clearLayers();
-    showResults(map, resultsLayer, alerts, "New in your watch areas", `received since ${since}`);
-    markSeen();
-    badge.hidden = true;
-  });
-
-  function refresh() {
-    loadWatches().catch(showError);
-    loadAlerts().catch(showError);
-  }
-
-  document.addEventListener("watches:changed", refresh); // fired by draw.js after saving an area
+  const refresh = () => loadWatches().catch(showError);
+  document.addEventListener("watches:changed", refresh); // fired after saving or deleting an area
   refresh();
 }
