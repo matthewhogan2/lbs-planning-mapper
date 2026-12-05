@@ -10,7 +10,7 @@ from django.contrib.auth import get_user_model
 from django.contrib.gis.geos import MultiPolygon, Point, Polygon
 from rest_framework.test import APITestCase
 
-from planning.models import County, PlanningApplication
+from planning.models import AreaOfInterest, County, PlanningApplication
 
 WESTPORT = (-9.52, 53.80)  # lng, lat
 
@@ -205,8 +205,6 @@ class SpatialApiTests(APITestCase):
         self.assertEqual(res.status_code, 403)
 
     def test_alerts_only_new_applications_in_my_areas(self):
-        from planning.models import AreaOfInterest
-
         other = get_user_model().objects.create_user("other", password="pw-12345-test")
         # area covers A and B someone else's area covers C
         AreaOfInterest.objects.create(
@@ -226,6 +224,21 @@ class SpatialApiTests(APITestCase):
         self.assertEqual(res.status_code, 200)
         refs = [f["properties"]["reference"] for f in res.data["features"]]
         self.assertEqual(refs, ["A"])  #not B too old not C someone else's area
+
+    def test_alerts_grouped_by_area(self):
+        AreaOfInterest.objects.create(owner=self.user, name="Westport town",
+                                      area=Polygon.from_bbox((-9.53, 53.79, -9.50, 53.81)))
+        AreaOfInterest.objects.create(owner=self.user, name="Up north",
+                                      area=Polygon.from_bbox((-9.35, 54.0, -9.25, 54.1)))
+        self.a.received_date = date(2026, 3, 1)
+        self.a.save()  # A is new and in Westport town, FAR (Jan) is too old for "Up north"
+
+        self.client.force_authenticate(self.user)
+        res = self.client.get("/api/areas/alerts/?since=2026-02-01")
+        self.assertEqual(res.status_code, 200)
+        groups = {g["area"]["properties"]["name"]: g["applications"]["features"] for g in res.data["groups"]}
+        self.assertEqual([f["properties"]["reference"] for f in groups["Westport town"]], ["A"])
+        self.assertEqual(groups["Up north"], [])  # still listed, so the screen can say "nothing new"
 
     def test_alerts_bad_date_is_400(self):
         self.client.force_authenticate(self.user)

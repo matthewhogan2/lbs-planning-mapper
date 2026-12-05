@@ -58,6 +58,28 @@
     <!-- sidebar with the search tools -->
     <aside class="sidebar" aria-label="Map tools">
 
+
+      <!-- Alerts screen (alerts.js): takes over the sidebar when the Alerts button is pressed -->
+      <section id="alerts-panel" class="panel-section alerts-panel" aria-label="Alerts" hidden>
+        <div class="d-flex align-items-center mb-1">
+          <h2 class="h5 fw-bold mb-0">Alerts</h2>
+          <button id="alerts-close" type="button" class="btn btn-sm btn-link ms-auto">← Back to map tools</button>
+        </div>
+        <p class="small text-muted mb-3">New applications inside your watch areas.</p>
+
+        <div class="range-switch mb-1" role="group" aria-label="Show applications received">
+          <button type="button" data-range="last" aria-pressed="true">Last visit</button>
+          <button type="button" data-range="7" aria-pressed="false">7 days</button>
+          <button type="button" data-range="30" aria-pressed="false">30 days</button>
+        </div>
+        <p id="alerts-since" class="small text-muted mb-3"></p>
+
+        <div id="alerts-groups" aria-live="polite"></div>
+
+        <button id="alerts-seen" type="button" class="btn btn-sm btn-outline-secondary w-100 mt-3">Mark all as seen</button>
+      </section>
+      
+
       <section class="panel-section">
         <h2 class="panel-title">Spatial queries</h2>
         <p class="small text-muted mb-2">Pick a tool, then click the map to give the point.</p>
