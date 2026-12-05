@@ -55,10 +55,12 @@ class PlanningApplicationSerializer(GeoFeatureModelSerializer):
 
 
 class CountySerializer(GeoFeatureModelSerializer):
+    application_count = serializers.IntegerField(read_only=True)
+
     class Meta:
         model = County
         geo_field = "boundary"
-        fields = ["id", "name"]
+        fields = ["id", "name", "application_count"]
 
 
 class CountyNameSerializer(serializers.ModelSerializer):

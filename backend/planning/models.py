@@ -34,7 +34,7 @@ class PlanningApplication(models.Model):
         AGRICULTURAL = "AGRICULTURAL", "Agricultural"
         OTHER = "OTHER", "Other"
 
-    reference = models.CharField(max_length=30, unique=True)
+    reference = models.CharField(max_length=60, unique=True)  # council prefix + council's own number
     description = models.TextField()
     address = models.CharField(max_length=255, blank=True)
     app_type = models.CharField(max_length=20, choices=AppType.choices, default=AppType.RESIDENTIAL)

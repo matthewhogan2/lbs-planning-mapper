@@ -18,7 +18,7 @@ from rest_framework.exceptions import ValidationError
 from rest_framework.response import Response
 from rest_framework_gis.filters import InBBoxFilter
 
-from ..models import AreaOfInterest, PlanningApplication
+from ..models import AreaOfInterest, County, PlanningApplication
 from ..permissions import IsAdminOrReadOnly
 from ..serializers import PlanningApplicationSerializer
 from ..spatial import get_float, get_point, within_metres
@@ -43,6 +43,14 @@ class PlanningApplicationViewSet(viewsets.ModelViewSet):
             if status.upper() not in valid:
                 raise ValidationError({"status": f"Must be one of {', '.join(valid)}."})
             qs = qs.filter(status=status.upper())
+
+        # county=Mayo only applications inside that county's boundary (ST_Within)
+        county_name = self.request.query_params.get("county")
+        if county_name:
+            county = County.objects.filter(name__iexact=county_name).first()
+            if county is None:
+                raise ValidationError({"county": f"No county called {county_name}."})
+            qs = qs.filter(location__within=county.boundary)
         return qs
 
     @action(detail=False)

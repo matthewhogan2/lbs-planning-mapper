@@ -58,6 +58,26 @@ class SpatialApiTests(APITestCase):
         res = self.client.get("/api/applications/?status=banana")
         self.assertEqual(res.status_code, 400)
 
+
+    def test_county_filter(self):
+        #small county around A, B and C but not FAR
+        box = Polygon.from_bbox((-9.53, 53.79, -9.50, 53.83))
+        County.objects.create(name="Westport", boundary=MultiPolygon(box, srid=4326))
+
+        res = self.client.get("/api/applications/?county=westport")  # lowercase on purpose
+        refs = [f["properties"]["reference"] for f in res.data["features"]]
+        self.assertEqual(sorted(refs), ["A", "B", "C"])
+
+    def test_counties_say_how_many_applications_are_inside(self):
+        res = self.client.get("/api/counties/")
+        counts = {f["properties"]["name"]: f["properties"]["application_count"] for f in res.data["features"]}
+        self.assertEqual(counts, {"Mayo": 4})
+
+    def test_unknown_county_is_400(self):
+        res = self.client.get("/api/applications/?county=Narnia")
+        self.assertEqual(res.status_code, 400)
+
+
     # --- query 1: nearest ------------------------------------------------
     def test_nearest_orders_by_distance(self):
         res = self.client.get("/api/applications/nearest/?lat=53.80&lng=-9.52&n=3")
@@ -264,3 +284,35 @@ class LoadApplicationsTests(APITestCase):
         self.assertIsNone(blank.floor_area_m2)        # 0 means "not recorded"
         self.assertIsNone(blank.residential_units)
         self.assertIsNone(blank.site_area_ha)
+
+    def test_same_number_in_two_councils_are_kept_apart(self):
+        import json
+        import tempfile
+
+        from django.core.management import call_command
+
+        def feature(council, lng):
+            return {"type": "Feature", "geometry": {"type": "Point", "coordinates": [lng, 53.80]},
+                    "properties": {"PlanningAuthority": f"{council} County Council",
+                                   "ApplicationNumber": "24/123", "DevelopmentDescription": "house",
+                                   "ReceivedDate": 1735689600000}}
+
+        paths = []
+        for council, lng in [("Mayo", -9.52), ("Galway", -9.05)]:
+            with tempfile.NamedTemporaryFile("w", suffix=".geojson", delete=False) as f:
+                json.dump({"type": "FeatureCollection", "features": [feature(council, lng)]}, f)
+            paths.append(f.name)
+
+        make_app("OLD", -9.52, 53.80)  # left over from an old load, --clear should remove it
+        call_command("load_applications", *paths, "--clear", stdout=open("/dev/null", "w"))
+
+        refs = sorted(PlanningApplication.objects.values_list("reference", flat=True))
+        self.assertEqual(refs, ["GALWAY-24/123", "MAYO-24/123"])
+
+    def test_council_prefix_handles_city_councils(self):
+        from planning.management.commands.load_applications import council_prefix
+
+        self.assertEqual(council_prefix("Mayo County Council"), "MAYO-")
+        self.assertEqual(council_prefix("Cork City Council"), "CORK CITY-")
+        self.assertEqual(council_prefix("Limerick City and County Council"), "LIMERICK-")
+        self.assertEqual(council_prefix(None), "")
