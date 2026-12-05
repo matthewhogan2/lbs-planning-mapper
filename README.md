@@ -49,12 +49,12 @@
     
     4. Download the open data:
             sh scripts/download_data.sh
-        Downloads the county boundaries and about 1,000 recent Mayo planning applications into `backend/data/`
+        Downloads the county boundaries and the newest 1,000 planning applications for each of the 26 counties into `backend/data/`
     
     5. Load the data into PostGIS:
             docker compose exec web python manage.py load_counties data/counties.geojson
-            docker compose exec web python manage.py load_applications data/mayo_applications.geojson
-        Expected Result: `Loaded 26 counties` and `Loaded 1000 applications`
+            docker compose exec web sh -c 'python manage.py load_applications data/*_applications.geojson --clear'
+        Expected Result: `Loaded 26 counties` and `Loaded ~26000 applications from 26 file(s)`
     
     6.  Create a user:
             docker compose exec web python manage.py createsuperuser

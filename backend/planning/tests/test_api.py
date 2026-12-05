@@ -264,3 +264,35 @@ class LoadApplicationsTests(APITestCase):
         self.assertIsNone(blank.floor_area_m2)        # 0 means "not recorded"
         self.assertIsNone(blank.residential_units)
         self.assertIsNone(blank.site_area_ha)
+
+    def test_same_number_in_two_councils_are_kept_apart(self):
+        import json
+        import tempfile
+
+        from django.core.management import call_command
+
+        def feature(council, lng):
+            return {"type": "Feature", "geometry": {"type": "Point", "coordinates": [lng, 53.80]},
+                    "properties": {"PlanningAuthority": f"{council} County Council",
+                                   "ApplicationNumber": "24/123", "DevelopmentDescription": "house",
+                                   "ReceivedDate": 1735689600000}}
+
+        paths = []
+        for council, lng in [("Mayo", -9.52), ("Galway", -9.05)]:
+            with tempfile.NamedTemporaryFile("w", suffix=".geojson", delete=False) as f:
+                json.dump({"type": "FeatureCollection", "features": [feature(council, lng)]}, f)
+            paths.append(f.name)
+
+        make_app("OLD", -9.52, 53.80)  # left over from an old load, --clear should remove it
+        call_command("load_applications", *paths, "--clear", stdout=open("/dev/null", "w"))
+
+        refs = sorted(PlanningApplication.objects.values_list("reference", flat=True))
+        self.assertEqual(refs, ["GALWAY-24/123", "MAYO-24/123"])
+
+    def test_council_prefix_handles_city_councils(self):
+        from planning.management.commands.load_applications import council_prefix
+
+        self.assertEqual(council_prefix("Mayo County Council"), "MAYO-")
+        self.assertEqual(council_prefix("Cork City Council"), "CORK CITY-")
+        self.assertEqual(council_prefix("Limerick City and County Council"), "LIMERICK-")
+        self.assertEqual(council_prefix(None), "")

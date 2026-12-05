@@ -3,7 +3,9 @@ Load planning applications (POINT data) from a National Planning
 Application Database GeoJSON extract (queried with outSR=4326).
 
 Usage:
-    python manage.py load_applications data/mayo_applications.geojson
+    python manage.py load_applications data/*_applications.geojson --clear
+
+--clear wipes the old applications first (watch areas and routes are kept).
 """
 import json
 from datetime import datetime, timezone
@@ -48,6 +50,18 @@ def clean_url(value):
     return value[:300] if value.startswith(("http://", "https://")) else ""
 
 
+def council_prefix(authority):
+    """Every council numbers its own applications, so Mayo and Galway can both
+    have a 24/123. Prefixing the council keeps references unique:
+    "Mayo County Council" -> "MAYO-", "Cork City Council" -> "CORK CITY-"."""
+    name = (authority or "").strip().upper()
+    for suffix in (" CITY AND COUNTY COUNCIL", " COUNTY COUNCIL", " COUNCIL"):
+        if name.endswith(suffix):
+            name = name[: -len(suffix)]
+            break
+    return f"{name}-" if name else ""
+
+
 def map_status(decision, app_status):
     decision = (decision or "").upper()
     app_status = (app_status or "").upper()
@@ -72,47 +86,57 @@ class Command(BaseCommand):
     help = "Load planning applications from a GeoJSON file"
 
     def add_arguments(self, parser):
-        parser.add_argument("path", help="Path to the applications GeoJSON file")
+        parser.add_argument("paths", nargs="+", help="One or more applications GeoJSON files")
+        parser.add_argument("--clear", action="store_true", help="Delete all applications before loading")
 
     def handle(self, *args, **options):
-        try:
-            with open(options["path"], encoding="utf-8") as f:
-                data = json.load(f)
-        except (OSError, json.JSONDecodeError) as exc:
-            raise CommandError(f"Could not read {options['path']}: {exc}")
-
-        if "error" in data:
-            raise CommandError(f"The download is an ArcGIS error, not data: {data['error']}")
+        files = [self.read(path) for path in options["paths"]]  # read them all first so a bad file loads nothing
 
         loaded = skipped = 0
         with transaction.atomic():  # all-or-nothing import
-            for feature in data.get("features", []):
-                props = feature.get("properties") or {}
-                geometry = feature.get("geometry")
-                reference = (props.get("ApplicationNumber") or "").strip()
-                received = ms_to_date(props.get("ReceivedDate"))
+            if options["clear"]:
+                PlanningApplication.objects.all().delete()
 
-                # Skip rows we can't map or identify
-                if not geometry or not reference or not received:
-                    skipped += 1
-                    continue
+            for data in files:
+                for feature in data.get("features", []):
+                    props = feature.get("properties") or {}
+                    geometry = feature.get("geometry")
+                    number = (props.get("ApplicationNumber") or "").strip()
+                    received = ms_to_date(props.get("ReceivedDate"))
 
-                PlanningApplication.objects.update_or_create(
-                    reference=reference,
-                    defaults={
-                        "description": (props.get("DevelopmentDescription") or "").strip().capitalize(),
-                        "address": (props.get("DevelopmentAddress") or "").strip().title()[:255],
-                        "status": map_status(props.get("Decision"), props.get("ApplicationStatus")),
-                        "app_type": map_type(props.get("DevelopmentDescription")),
-                        "received_date": received,
-                        "decision_date": ms_to_date(props.get("DecisionDate")),
-                        "details_url": clean_url(props.get("LinkAppDetails")),
-                        "floor_area_m2": to_number(props.get("FloorArea")),
-                        "residential_units": to_number(props.get("NumResidentialUnits"), int),
-                        "site_area_ha": to_number(props.get("AreaofSite")),
-                        "location": GEOSGeometry(json.dumps(geometry), srid=4326),
-                    },
-                )
-                loaded += 1
+                    # Skip rows we can't map or identify
+                    if not geometry or not number or not received:
+                        skipped += 1
+                        continue
 
-        self.stdout.write(self.style.SUCCESS(f"Loaded {loaded} applications ({skipped} skipped)"))
+                    PlanningApplication.objects.update_or_create(
+                        reference=council_prefix(props.get("PlanningAuthority")) + number,
+                        defaults={
+                            "description": (props.get("DevelopmentDescription") or "").strip().capitalize(),
+                            "address": (props.get("DevelopmentAddress") or "").strip().title()[:255],
+                            "status": map_status(props.get("Decision"), props.get("ApplicationStatus")),
+                            "app_type": map_type(props.get("DevelopmentDescription")),
+                            "received_date": received,
+                            "decision_date": ms_to_date(props.get("DecisionDate")),
+                            "details_url": clean_url(props.get("LinkAppDetails")),
+                            "floor_area_m2": to_number(props.get("FloorArea")),
+                            "residential_units": to_number(props.get("NumResidentialUnits"), int),
+                            "site_area_ha": to_number(props.get("AreaofSite")),
+                            "location": GEOSGeometry(json.dumps(geometry), srid=4326),
+                        },
+                    )
+                    loaded += 1
+
+        self.stdout.write(self.style.SUCCESS(
+            f"Loaded {loaded} applications from {len(files)} file(s) ({skipped} skipped)"
+        ))
+
+    def read(self, path):
+        try:
+            with open(path, encoding="utf-8") as f:
+                data = json.load(f)
+        except (OSError, json.JSONDecodeError) as exc:
+            raise CommandError(f"Could not read {path}: {exc}")
+        if "error" in data:
+            raise CommandError(f"{path} is an ArcGIS error, not data: {data['error']}")
+        return data
