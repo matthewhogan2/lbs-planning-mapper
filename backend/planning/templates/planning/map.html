@@ -1,4 +1,4 @@
- {% load static %}
+{% load static %}
 <!doctype html>
 <html lang="en">
 <head>
@@ -31,7 +31,7 @@
       </span>
     </a>
 
-    <!-- Alerts button, only shows when logged in (watches.js) -->
+    <!-- Alerts button, only shows when logged in (alerts.js). On phones the tab bar has it instead -->
     <nav class="main-nav" aria-label="Main">
       <button id="alerts-btn" type="button" class="nav-item nav-button" hidden>
         Alerts <span id="alert-badge" class="alert-badge" hidden>0</span>
@@ -55,9 +55,10 @@
   </header>
 
   <div class="app">
-    <!-- sidebar with the search tools -->
+    <!-- sidebar with the search tools. On phones it becomes a bottom sheet over the map -->
     <aside class="sidebar" aria-label="Map tools">
-
+      <!-- Phone only: drag-handle look, tap to make the bottom sheet taller or shorter (mobile.js) -->
+      <button id="sheet-handle" type="button" class="sheet-handle" aria-label="Show more" aria-expanded="false"></button>
 
       <!-- Alerts screen (alerts.js): takes over the sidebar when the Alerts button is pressed -->
       <section id="alerts-panel" class="panel-section alerts-panel" aria-label="Alerts" hidden>
@@ -78,56 +79,29 @@
 
         <button id="alerts-seen" type="button" class="btn btn-sm btn-outline-secondary w-100 mt-3">Mark all as seen</button>
       </section>
-      
 
+      <!-- Explore: pick a county, then the three main actions. Results show underneath -->
       <section class="panel-section">
-        <h2 class="panel-title">Spatial queries</h2>
-        <p class="small text-muted mb-2">Pick a tool, then click the map to give the point.</p>
-
-        <form id="nearest-form" class="mb-3">
-          <label for="nearest-n" class="form-label small mb-1">Nearest applications</label>
-          <div class="input-group input-group-sm mb-2">
-            <span class="input-group-text">N</span>
-            <input type="number" id="nearest-n" class="form-control" value="10" min="1" max="100">
-          </div>
-          <button type="submit" class="btn btn-sm btn-primary w-100">Find nearest</button>
-        </form>
-
-        <form id="within-form" class="mb-3">
-          <label for="within-km" class="form-label small mb-1">Within radius</label>
-          <div class="input-group input-group-sm mb-2">
-            <span class="input-group-text">km</span>
-            <input type="number" id="within-km" class="form-control" value="2" min="0.1" max="50" step="0.1">
-          </div>
-          <button type="submit" class="btn btn-sm btn-primary w-100">Search radius</button>
-        </form>
-
-        <form id="locate-form" class="mb-3">
-          <label class="form-label small mb-1">Which county is this?</label>
-          <button type="submit" class="btn btn-sm btn-primary w-100">Locate county</button>
-        </form>
-
-        <button id="clear-results" type="button" class="btn btn-sm btn-outline-secondary w-100">Clear results</button>
-      </section>
-
-       <!-- Draw a watch area or a route, results are listed underneath -->
-      <section class="panel-section">
-        <h2 class="panel-title">Watch &amp; explore</h2>
-        <button id="draw-area-btn" type="button" class="btn btn-accent w-100 mb-2">Draw Watch Area</button>
-        <button id="draw-route-btn" type="button" class="btn btn-outline-dark w-100">Draw Route</button>
-        <button id="near-me-btn" type="button" class="btn btn-outline-dark w-100 mt-2">Near Me</button>
-        
-        <label for="county-filter" class="form-label small text-muted mt-3 mb-1">Filter by county</label>
-        <select id="county-filter" class="form-select">
+        <label for="county-filter" class="form-label small fw-semibold text-muted mb-1">County</label>
+        <select id="county-filter" class="form-select mb-3">
           <option value="">All counties</option>
         </select>
-        <p id="draw-hint" class="small text-muted mt-2 mb-0"></p>
-      </section>
 
-            <!-- The user's saved watch areas (watches.js) -->
-      <section id="watches-section" class="panel-section" hidden>
-        <h2 class="panel-title">My watch areas</h2>
-        <ul id="watches-list" class="watches-list"></ul>
+        <div class="action-grid">
+          <button id="near-me-btn" type="button" class="btn btn-accent action-btn">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="7"/><circle cx="12" cy="12" r="2"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3"/></svg>
+            Near me
+          </button>
+          <button id="draw-area-btn" type="button" class="btn btn-outline-dark action-btn">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l8 6-3 10H7L4 9z"/></svg>
+            Watch area
+          </button>
+          <button id="draw-route-btn" type="button" class="btn btn-outline-dark action-btn">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="5" cy="18" r="2"/><circle cx="19" cy="6" r="2"/><path d="M7 18c6 0 4-12 10-12"/></svg>
+            Route
+          </button>
+        </div>
+        <p id="draw-hint" class="small text-muted mt-2 mb-0"></p>
       </section>
 
       <section id="results-section" class="panel-section" hidden>
@@ -136,6 +110,47 @@
         <ul id="results-list" class="results-list"></ul>
         <button id="clear-drawing" type="button" class="btn btn-sm btn-outline-secondary w-100 mt-2">Clear drawing</button>
       </section>
+
+      <!-- The user's saved watch areas (watches.js) -->
+      <section id="watches-section" class="panel-section" hidden>
+        <h2 class="panel-title">My watch areas</h2>
+        <ul id="watches-list" class="watches-list"></ul>
+      </section>
+
+      
+
+      <!-- The original query forms, tucked away so the main actions come first -->
+      <details class="panel-section more-tools">
+        <summary class="panel-title mb-0">More spatial tools</summary>
+        <div class="mt-3">
+          <p class="small text-muted mb-2">Pick a tool, then click the map to give the point.</p>
+
+          <form id="nearest-form" class="mb-3">
+            <label for="nearest-n" class="form-label small mb-1">Nearest applications</label>
+            <div class="input-group input-group-sm mb-2">
+              <span class="input-group-text">N</span>
+              <input type="number" id="nearest-n" class="form-control" value="10" min="1" max="100">
+            </div>
+            <button type="submit" class="btn btn-sm btn-primary w-100">Find nearest</button>
+          </form>
+
+          <form id="within-form" class="mb-3">
+            <label for="within-km" class="form-label small mb-1">Within radius</label>
+            <div class="input-group input-group-sm mb-2">
+              <span class="input-group-text">km</span>
+              <input type="number" id="within-km" class="form-control" value="2" min="0.1" max="50" step="0.1">
+            </div>
+            <button type="submit" class="btn btn-sm btn-primary w-100">Search radius</button>
+          </form>
+
+          <form id="locate-form" class="mb-3">
+            <label class="form-label small mb-1">Which county is this?</label>
+            <button type="submit" class="btn btn-sm btn-primary w-100">Locate county</button>
+          </form>
+
+          <button id="clear-results" type="button" class="btn btn-sm btn-outline-secondary w-100">Clear results</button>
+        </div>
+      </details>
 
       <!--query result and how many applications are on screen -->
       <section class="panel-section">
@@ -182,6 +197,23 @@
       </aside>
     </div>
   </div>
+
+  <!-- Phone only: tab bar along the bottom (mobile.js) -->
+  <nav class="bottom-nav" aria-label="Sections">
+    <button type="button" data-tab="explore" aria-current="page">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 4L3 6v14l6-2 6 2 6-2V4l-6 2z"/><path d="M9 4v14M15 6v14"/></svg>
+      Explore
+    </button>
+    <button type="button" data-tab="watches">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l8 6-3 10H7L4 9z"/></svg>
+      Watches
+    </button>
+    <button type="button" data-tab="alerts">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 8a6 6 0 0 1 12 0c0 7 3 8 3 8H3s3-1 3-8"/><path d="M10 20a2 2 0 0 0 4 0"/></svg>
+      Alerts
+      <span id="tab-alert-badge" class="bottom-badge" hidden></span>
+    </button>
+  </nav>
 
   <!--red error popup in the corner, ui.js shows it when a request fails -->
   <div class="toast-container position-fixed bottom-0 end-0 p-3">

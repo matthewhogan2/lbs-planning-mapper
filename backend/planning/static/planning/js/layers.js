@@ -136,3 +136,19 @@ export function addApplications(map) {
   loadVisible();
   return layer;
 }
+
+//ring around the selected application it pulses so it stands out from the other dots
+export function addSelectionHighlight(map) {
+  const ring = L.layerGroup().addTo(map);
+  const svg = L.svg();
+
+  document.addEventListener("details:shown", (event) => {
+    const [lng, lat] = event.detail.geometry.coordinates;
+    ring.clearLayers();
+    L.circleMarker([lat, lng], {
+      renderer: svg, radius: 14, color: "#0f1f33", weight: 4, fill: false, className: "selected-ring",
+      interactive: false,
+    }).addTo(ring);
+  });
+  document.addEventListener("details:hidden", () => ring.clearLayers());
+}

@@ -8,6 +8,7 @@
   --pw-detail-w: 340px;
   --pw-accent-dark: #b8560b; 
   --pw-accent-darker: #96460a;
+  --pw-nav-h: calc(64px + env(safe-area-inset-bottom, 0px)); /* phone tab bar, plus the iPhone home bar */
 }
 
 html, body { height: 100%; margin: 0; }
@@ -30,7 +31,7 @@ html, body { height: 100%; margin: 0; }
 .brand-tagline { display: block; font-size: .75rem; opacity: .75; }
 
 /* Nav links (used again when My Watches / Alerts are added) */
-.main-nav { display: flex; gap: .25rem; margin: 0 auto; }
+.main-nav { display: flex; gap: .25rem; margin-left: auto; } 
 .nav-item {
   color: #fff;
   text-decoration: none;
@@ -55,8 +56,7 @@ html, body { height: 100%; margin: 0; }
 .nav-item.is-active { background: rgba(240, 140, 46, .25); color: var(--pw-accent); }
 
 /* Login/logout on the right */
-.account { display: flex; align-items: center; gap: .75rem; font-size: .9rem; margin-left: auto; }
-
+.account { display: flex; align-items: center; gap: .75rem; font-size: .9rem; white-space: nowrap; }
 /* Logout is a button (it has to POST) so this makes it look like a plain link */
 .nav-text-link {
   background: none;
@@ -107,6 +107,35 @@ html, body { height: 100%; margin: 0; }
   --bs-btn-disabled-bg: var(--pw-accent-dark);
   --bs-btn-disabled-border-color: var(--pw-accent-dark);
 }
+
+/* Near me / Watch area / Route: three big buttons in a row */
+.action-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: .5rem; }
+.action-btn {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: .3rem;
+  min-height: 68px;
+  padding: .5rem .25rem;
+  font-size: .8rem;
+  font-weight: 600;
+}
+.action-btn svg { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 2; }
+
+/* The old query forms live in here, closed by default */
+.more-tools summary { cursor: pointer; }
+
+/*ring around the selected application it pulses so it stands out from the other dots */
+.selected-ring { animation: pw-pulse 1.4s ease-out infinite; }
+@keyframes pw-pulse {
+  0%   { stroke-opacity: 1; stroke-width: 4; }
+  70%  { stroke-opacity: .25; stroke-width: 10; }
+  100% { stroke-opacity: 1; stroke-width: 4; }
+}
+
+/* Phone-only pieces, hidden on desktop */
+.sheet-handle, .bottom-nav { display: none; }
 
 /* Results list under "Watch & explore": one button per application */
 .results-list { list-style: none; margin: 0; padding: 0; max-height: 320px; overflow-y: auto; }
@@ -216,17 +245,102 @@ html, body { height: 100%; margin: 0; }
 
 /* Phone: sidebar goes under the map, details slide up from the bottom */
 @media (max-width: 768px) {
-  .brand-tagline { display: none; }
-  .app { flex-direction: column-reverse; }
-  .sidebar { width: 100%; height: 40%; border-right: none; border-top: 1px solid var(--pw-border); }
+  .brand-tagline,
+  .main-nav { display: none; }   /* Alerts moves to the tab bar */
+
+  /* map fills the screen between the header and the tab bar */
+  .app { position: relative; display: block; height: calc(100dvh - var(--pw-header-h) - var(--pw-nav-h)); }
+  .map-area { position: absolute; inset: 0; }
+
+  /* sidebar becomes a bottom sheet over the map: short by default, taller when expanded */
+  .sidebar {
+    position: absolute;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    z-index: 1001;                 /* above the Leaflet map */
+    width: 100%;
+    max-height: 42%;
+    border-right: none;
+    border-radius: 1rem 1rem 0 0;
+    box-shadow: 0 -4px 16px rgba(0, 0, 0, .15);
+    transition: max-height .25s ease;
+  }
+  .sidebar.is-expanded { max-height: 88%; }
+
+  .sheet-handle {
+    display: block;
+    position: sticky;
+    top: 0;
+    z-index: 1;
+    width: 100%;
+    height: 28px;
+    border: none;
+    background: #fff;
+  }
+  .sheet-handle::before {
+    content: "";
+    display: block;
+    width: 40px;
+    height: 5px;
+    margin: 0 auto;
+    border-radius: 3px;
+    background: #c4ccd6;
+  }
+
+  /* details slide up from the bottom, on top of the sheet */
   .detail-panel {
     top: auto;
     width: 100%;
-    height: 60%;
+    height: 70%;
     border-left: none;
     border-top: 1px solid var(--pw-border);
     border-radius: 1rem 1rem 0 0;
+    z-index: 1002;
     transform: translateY(100%);   /* pushed off the bottom */
   }
   .detail-panel.is-open { transform: translateY(0); }
+
+  /* tab bar */
+  .bottom-nav {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    position: fixed;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    height: var(--pw-nav-h);
+    padding-bottom: env(safe-area-inset-bottom, 0px);
+    background: #fff;
+    border-top: 1px solid var(--pw-border);
+    z-index: 1003;
+  }
+  .bottom-nav button {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 2px;
+    border: none;
+    background: none;
+    color: #5b6878;
+    font-size: .72rem;
+  }
+  .bottom-nav button[aria-current="page"] { color: var(--pw-accent-dark); font-weight: 600; }
+  .bottom-nav svg { width: 22px; height: 22px; fill: none; stroke: currentColor; stroke-width: 2; }
+  .bottom-badge {
+    position: absolute;
+    top: 6px;
+    left: calc(50% + 6px);
+    background: var(--pw-accent-dark);
+    color: #fff;
+    font-size: .65rem;
+    font-weight: 700;
+    border-radius: 999px;
+    padding: 0 .35rem;
+  }
+
+  /* keep the error popup above the tab bar */
+  .toast-container { bottom: var(--pw-nav-h) !important; }
 }
