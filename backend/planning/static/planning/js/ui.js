@@ -73,6 +73,10 @@ export function showDetails(feature) {
   //show the panel
   panel.classList.add("is-open");
   panel.setAttribute("aria-hidden", "false");
+
+  //tell the map which one is selected so it can ring 
+  document.dispatchEvent(new CustomEvent("details:shown", { detail: feature }));
+
 }
 
 //panel slides out of view, and is hidden from screen readers
@@ -81,6 +85,8 @@ export function hideDetails() {
 
   panel.classList.remove("is-open");
   panel.setAttribute("aria-hidden", "true");
+  
+  document.dispatchEvent(new Event("details:hidden"));
 }
 
 //runs when ui loads, so the close button works

@@ -1,10 +1,11 @@
-import { addApplications, addCounties, createMap } from "./layers.js";
+import { addApplications, addCounties, addSelectionHighlight, createMap } from "./layers.js";
 import { setUpQueries } from "./queries.js";
 import { setUpDrawing } from "./draw.js";
 import { setUpWatches } from "./watches.js";
 import { setUpNearMe } from "./locate.js";
 import { setUpPwa } from "./pwa.js";
 import { setUpAlerts } from "./alerts.js";
+import { setUpMobile } from "./mobile.js";
 
 const map = createMap("map");
 addCounties(map);
@@ -18,5 +19,7 @@ setUpDrawing(map, resultsLayer);
 setUpWatches(map, resultsLayer);
 setUpNearMe(map, resultsLayer);
 setUpAlerts(map, resultsLayer);
+addSelectionHighlight(map); 
 
 setUpPwa();
+setUpMobile();

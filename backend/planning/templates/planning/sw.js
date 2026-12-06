@@ -7,7 +7,7 @@
 //   - Map tiles and CDN libraries (Leaflet, Bootstrap): cache first, they rarely change.
 //   - Login, logout and admin pages are never cached.
 
-const VERSION = "v3"; // bump this to throw away old caches after a big change
+const VERSION = "v4"; // bump this to throw away old caches after a big change
 const APP_CACHE = `pw-app-${VERSION}`;
 const TILE_CACHE = "pw-tiles";
 const MAX_TILES = 400; // keep the tile cache from growing forever
@@ -25,6 +25,7 @@ const APP_SHELL = [
   "{% static 'planning/js/watches.js' %}",
   "{% static 'planning/js/locate.js' %}",
   "{% static 'planning/js/pwa.js' %}",
+  "{% static 'planning/js/mobile.js' %}",
   "{% static 'planning/icons/icon-192.png' %}",
   "{% static 'planning/js/alerts.js' %}",
 ];
