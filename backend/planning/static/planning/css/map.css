@@ -136,6 +136,7 @@ html, body { height: 100%; margin: 0; }
   100% { stroke-opacity: 1; stroke-width: 4; }
 }
 
+.watch-show { color: inherit; }
 /* Phone-only pieces, hidden on desktop */
 .sheet-handle, .bottom-nav { display: none; }
 
@@ -267,7 +268,9 @@ html, body { height: 100%; margin: 0; }
     border-radius: 1rem 1rem 0 0;
     box-shadow: 0 -4px 16px rgba(0, 0, 0, .15);
     transition: max-height .25s ease;
+    
   }
+  .sidebar.is-peek { max-height: 28px; overflow: hidden; }   /* Explore: just the handle, map only */
   .sidebar.is-expanded { max-height: 88%; }
 
   .sheet-handle {

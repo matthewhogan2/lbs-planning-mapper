@@ -4,15 +4,23 @@ export function setUpMobile() {
   const handle = document.getElementById("sheet-handle");
   const tabs = document.querySelectorAll(".bottom-nav [data-tab]");
   const alertsPanel = document.getElementById("alerts-panel");
+  const moreTools = document.querySelector(".more-tools");
   const loggedIn = document.body.dataset.loggedIn === "true";
 
-  // short sheet (map visible) or tall sheet (list visible)
-  function setExpanded(open) {
-    sidebar.classList.toggle("is-expanded", open);
-    handle.setAttribute("aria-expanded", String(open));
-    handle.setAttribute("aria-label", open ? "Show less" : "Show more");
+  // "peek" = map only, "half" = tools visible, "expanded" = tall list
+  function setSheet(size) {
+    sidebar.classList.toggle("is-peek", size === "peek");
+    sidebar.classList.toggle("is-expanded", size === "expanded");
+    handle.setAttribute("aria-expanded", String(size !== "peek"));
+    handle.setAttribute("aria-label", size === "expanded" ? "Show less" : "Show more");
   }
-  handle.addEventListener("click", () => setExpanded(!sidebar.classList.contains("is-expanded")));
+
+  // Tapping the handle: peek -> half -> expanded -> half
+  handle.addEventListener("click", () => {
+    if (sidebar.classList.contains("is-peek")) setSheet("half");
+    else if (sidebar.classList.contains("is-expanded")) setSheet("half");
+    else setSheet("expanded");
+  });
 
   function highlight(name) {
     tabs.forEach((tab) => {
@@ -23,30 +31,27 @@ export function setUpMobile() {
 
   function selectTab(name) {
     highlight(name);
+    moreTools.open = false; // fold the old query forms away when switching tabs
     const alertsOpen = !alertsPanel.hidden;
 
     // Alerts reuses the header button so alerts.js does all the work
     if (name === "alerts") {
       if (!alertsOpen) document.getElementById("alerts-btn").click();
-      setExpanded(true);
+      setSheet("expanded");
       sidebar.scrollTop = 0;
       return;
     }
     if (alertsOpen) document.getElementById("alerts-close").click();
+    sidebar.scrollTop = 0;
 
-    if (name === "explore") {
-      setExpanded(false);
-      sidebar.scrollTop = 0;
-    } else if (name === "watches") {
-      setExpanded(true);
-      document.getElementById("watches-section").scrollIntoView({ block: "start" });
-    }
+    if (name === "explore") setSheet("peek"); // just the map
+    else if (name === "watches") setSheet("half"); // county, the three buttons and my watch areas
   }
 
   tabs.forEach((tab) =>
     tab.addEventListener("click", () => {
-      // watch areas and alerts belong to a user
-      if (!loggedIn && tab.dataset.tab !== "explore") {
+      // alerts belong to a user
+      if (!loggedIn && tab.dataset.tab === "alerts") {
         window.location.href = "/api-auth/login/?next=/";
         return;
       }
@@ -54,13 +59,13 @@ export function setUpMobile() {
     })
   );
 
-  // Alerts' own "Back to map tools" button: put the tab back to Explore
-  document.getElementById("alerts-close").addEventListener("click", () => highlight("explore"));
+  // Alerts' own "Back to map tools" button: back to the tools
+  document.getElementById("alerts-close").addEventListener("click", () => highlight("watches"));
 
   // Tapping an application or "Show on map" in a list: drop the sheet so you can see the map
   for (const id of ["alerts-groups", "results-list"]) {
     document.getElementById(id).addEventListener("click", (event) => {
-      if (event.target.closest("button")) setExpanded(false);
+      if (event.target.closest("button")) setSheet("peek");
     });
   }
 
@@ -73,4 +78,6 @@ export function setUpMobile() {
   };
   new MutationObserver(syncBadge).observe(badge, { attributes: true, childList: true, characterData: true, subtree: true });
   syncBadge();
+
+  setSheet("peek"); // opens on Explore: map only
 }
